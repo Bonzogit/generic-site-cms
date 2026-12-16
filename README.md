@@ -60,6 +60,8 @@ GENERIC_ADMIN_PASSWORD='<后台管理员密码>' TEST_API_BASE=http://127.0.0.1:
   TEST_SITE_BASE=https://<域名> python3 tests/test_generic.py
 ```
 
+说明：测试套件默认站点里已有 3 篇基线文章、4 条基线 FAQ。全新空站跑测试时，约 13 条依赖基线的断言会失败（其余 70+ 项通过），先手动发 3 篇文章、加 4 条 FAQ 再跑即可全绿。
+
 ## 注意
 
 - 仓库不含任何数据库、上传文件、令牌与真实密码；`data/` 与 `node_modules/` 被 `.gitignore` 忽略。
