@@ -15,7 +15,7 @@ description: 通用模板建站系统（GitHub Bonzogit/generic-site-cms）的�
 | 模板库 | `skill/library.json` 的 `catalog_url` / `demo_url_pattern` | 目录页 `/templates/`，演示站 `/demo/<slug>/`；直连失败用 `origin`+`host_header` |
 | 目标服务器 | 用户提示词里给的 SSH（`user@host`，需 sudo） | 已有实例由脚本自动发现；不要假设任何域名/端口 |
 
-本技能脚本在 `skill/scripts/`（若 WorkBuddy 已安装本技能，则在技能目录；若在仓库里，则是 `repo/skill/scripts/`）：
+本技能脚本在 `skill/scripts/`：如果本技能是从 WorkBuddy 技能目录加载的，脚本就在技能目录的 `scripts/` 下；如果是在仓库里，则是 `repo/skill/scripts/`。**在任何情况下都先把仓库 `git clone` 到工作目录**（`app/`、`cs/` 是部署源，`skill/` 是脚本与文档），下文命令均以仓库根目录为当前目录执行。
 
 - `fetch_template.py`：从模板库镜像演示站到 `app/templates/<id>/source/`
 - `validate_template.py`：校验 `template.json` 与源码是否自洽
