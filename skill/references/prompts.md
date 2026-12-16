@@ -67,3 +67,37 @@
 ```text
 前端已定稿。用 generic-site-builder 技能：模板 <链接>，短名 <nova>，域名 <a.com> 和 <cms.a.com>，服务器 <ubuntu@1.2.3.4>，帮我接后台、开新站并验收。
 ```
+
+## 6. 前后台已经集成完了：SEO / GEO 上线前配置
+
+```text
+站点 <https://域名> 已经完成前后台集成并通过验收。现在进入「SEO/GEO 上线前配置」阶段，
+请用通用建站技能（仓库 https://github.com/Bonzogit/generic-site-cms，
+读 skill/references/seo-geo.md 这一阶段说明）。
+
+本阶段只改后台数据/配置，不要改模板 HTML、template.json、槽位，也不要改主题版式。
+我的业务信息：
+- 主营/核心产品词：<填 3-8 个词>
+- 目标市场与语言：<如 欧美 B2B、英语>
+- 优先推的页面：<首页 / 某个服务页 / 联系页>
+- 必须体现的资质或不能出现的词：<没有就写无>
+
+请按顺序做：
+1) 官网外观：站点名称/描述/联系方式/社媒/logo，检查无模板示例邮箱电话残留；
+2) 逐页 SEO：列出 template.json 里全部页面，为每页拟 title（30-60 字符）、description（80-160 字符）、
+   分享封面；重点页保留收录，隐私/谢谢类页设 noindex；先把方案列给我确认再写入；
+3) 内容层：检查 FAQ 是否 8-12 条覆盖真实问题，缺的补；检查文章 slug 是否锁定、标题/摘要/结构是否合理；
+4) 确认 staging_mode=0 并发布；
+5) 验证 robots.txt、sitemap.xml、llms.txt、canonical、JSON-LD、noindex 状态，最后给我一份改了什么、还差什么的清单。
+```
+
+## 7. 上线后：SEO / GEO 体检与持续推进
+
+```text
+站点 <https://域名> 已上线（服务器 <user@host>，实例短名 <id>）。
+请用通用建站技能，按 skill/references/seo-geo.md「上线后」部分做一次 SEO/GEO 体检：
+1) 抓取 robots.txt / sitemap.xml / llms.txt / 首页源码，核对 canonical 是正式域名、无 noindex、JSON-LD 可解析、sitemap 包含所有应收录页且不含 noindex 页；
+2) 检查各页 title/description 是否重复或缺失、是否有空 alt、sitemap 是否有 404；
+3) 给出「下一步该补什么」清单：建议的 FAQ、2-4 篇选题、站长平台提交/推送状态；
+只做体检和给建议，先不要批量改数据。
+```
