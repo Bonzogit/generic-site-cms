@@ -1,0 +1,7 @@
+{
+  "catalog_url": "https://templates.nbshunyikeji.com/templates/",
+  "demo_url_pattern": "https://templates.nbshunyikeji.com/demo/{slug}/",
+  "origin": "https://110.40.226.206",
+  "host_header": "templates.nbshunyikeji.com",
+  "note": "模板库域名直连失败或被拦截时，fetch_template.py 加 --origin 与 --host 走源站 IP"
+}

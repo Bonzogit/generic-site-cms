@@ -1,0 +1,1217 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>if(/[?&]embed=1/.test(location.search))document.documentElement.classList.add('embed');</script>
+<title>界外智能客服 · 管理后台</title>
+<style>
+
+  :root{
+    --navy:#12344a; --navy2:#1b4a63; --amber:#d9a15a;
+    --bg:#f4f7f9; --card:#fff; --line:#e4eaee; --text:#16232e;
+    --muted:#7a8b97; --ok:#2f8f6b; --warn:#c9862b; --danger:#c0504d;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:15.5px}
+  button,input,textarea,select{font-family:inherit}
+  button{cursor:pointer}
+
+  /* 登录 */
+  #login{position:fixed;inset:0;background:linear-gradient(135deg,#0e2a3b,#1b4a63);display:flex;align-items:center;justify-content:center;z-index:100}
+  #login.hide{display:none}
+  .login-box{width:360px;background:#fff;border-radius:16px;padding:32px;box-shadow:0 24px 60px rgba(0,0,0,.25)}
+  .login-box h1{font-size:22px;margin:0 0 6px;color:var(--navy)}
+  .login-box p{font-size:13px;color:var(--muted);margin:0 0 22px;line-height:1.7}
+  .login-box input{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:9px;outline:none}
+  .login-box input:focus{border-color:var(--amber)}
+  .btn{background:var(--navy);color:#fff;border:0;border-radius:9px;padding:10px 16px;font-size:14.5px;font-weight:600}
+  .btn:hover{background:var(--navy2)}
+  .btn.full{width:100%;margin-top:14px}
+  .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+  .btn.amber{background:var(--amber);color:#172735}
+  .btn.sm{padding:6px 10px;font-size:13px}
+  .btn.danger{background:var(--danger)}
+
+  /* 布局 */
+  #app{display:flex;min-height:100vh}
+  .side{width:212px;background:var(--navy);color:#cfe0ea;display:flex;flex-direction:column;flex:none}
+  .brand{padding:22px 20px;font-size:18.5px;font-weight:800;color:#fff;border-bottom:1px solid rgba(255,255,255,.1)}
+  .brand em{font-style:normal;color:var(--amber)}
+  .nav{padding:14px 10px;flex:1}
+  .nav a{display:block;padding:11px 14px;margin-bottom:4px;border-radius:9px;color:#bdd2de;text-decoration:none;font-size:15px}
+  .nav a:hover{background:rgba(255,255,255,.08);color:#fff}
+  .nav a.on{background:var(--amber);color:#172735;font-weight:700}
+  .side-foot{padding:14px 20px;font-size:12px;color:#8ea9b8;border-top:1px solid rgba(255,255,255,.1)}
+  .main{flex:1;min-width:0}
+  .top{height:62px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 26px}
+  .top h2{font-size:17.5px;margin:0;color:var(--navy)}
+  .top .who{font-size:13px;color:var(--muted)}
+  .content{padding:26px;max-width:1180px}
+
+  .view{display:none}.view.on{display:block}
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
+  .stat .n{font-size:31px;font-weight:750;color:var(--navy);line-height:1}
+  .stat .l{font-size:13px;color:var(--muted);margin-top:9px}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px}
+  .panel h3{font-size:15.5px;margin:0 0 16px;color:var(--navy)}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .spacer{flex:1}
+  input.f,select.f,textarea.f{border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:#fff;color:var(--text);outline:none;font-size:14.5px}
+  input.f:focus,select.f:focus,textarea.f:focus{border-color:var(--amber)}
+  label.f{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+  .field{margin-bottom:14px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  th{text-align:left;color:var(--muted);font-weight:600;font-size:12.5px;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:12px;border-bottom:1px solid #f0f3f5;vertical-align:top}
+  tr:hover td{background:#fafcfd}
+  .tag{display:inline-block;font-size:12px;padding:3px 9px;border-radius:999px;background:#eef3f6;color:var(--navy)}
+  .tag.new{background:#fff3e2;color:var(--warn)}
+  .tag.contacted{background:#e6f5ef;color:var(--ok)}
+  .tag.closed{background:#eef1f3;color:var(--muted)}
+  .empty{padding:44px 20px;text-align:center;color:var(--muted);font-size:14.5px}
+
+  .drawer{position:fixed;right:0;top:0;bottom:0;width:460px;background:#fff;box-shadow:-12px 0 40px rgba(18,52,74,.16);z-index:50;transform:translateX(105%);transition:transform .22s;display:flex;flex-direction:column}
+  .drawer.on{transform:none}
+  .drawer-h{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+  .drawer-h b{font-size:16.5px;color:var(--navy)}
+  .drawer-b{padding:20px;overflow:auto;flex:1}
+  .drawer-f{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:8px}
+  .kv{display:grid;grid-template-columns:76px 1fr;gap:8px 12px;font-size:14.5px;margin-bottom:18px}
+  .kv .k{color:var(--muted)}
+  .chatlog{background:#f7f9fa;border:1px solid var(--line);border-radius:10px;padding:12px;max-height:280px;overflow:auto}
+  .chatlog div{margin-bottom:8px;font-size:14px;line-height:1.6}
+  .chatlog b{color:var(--navy)}
+  .mask{position:fixed;inset:0;background:rgba(16,40,56,.25);z-index:49;display:none}
+  .mask.on{display:block}
+
+  .kb-row{display:grid;grid-template-columns:180px 1fr 1fr 34px;gap:8px;margin-bottom:8px;align-items:start}
+  .kb-row textarea{width:100%;min-height:56px;resize:vertical}
+  .kb-head{display:grid;grid-template-columns:180px 1fr 1fr 34px;gap:8px;font-size:12.5px;color:var(--muted);margin-bottom:8px}
+  .hint{font-size:13px;color:var(--muted);line-height:1.8}
+  .badge{display:inline-block;min-width:18px;padding:1px 6px;border-radius:999px;background:var(--amber);color:#172735;font-size:12px;font-weight:700;text-align:center;line-height:1.6}
+  .chat-layout{display:grid;grid-template-columns:300px 1fr;gap:14px;min-height:460px}
+  .chat-list{border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:600px;background:#fff}
+  .chat-item{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer;transition:.12s}
+  .chat-item:hover{background:#f7f9fa}
+  .chat-item.on{background:#eef5f9;border-left:3px solid var(--navy)}
+  .chat-item .ci-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14.5px;color:var(--navy);font-weight:600}
+  .chat-item .ci-prev{font-size:13px;color:var(--muted);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chat-item .ci-time{font-size:12px;color:var(--muted);margin-top:4px}
+  .chat-detail{border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-height:460px;background:#fff;overflow:hidden}
+  .chat-detail-hd{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .chat-detail-hd b{font-size:15px;color:var(--navy)}
+  .chat-thread{flex:1;padding:16px;overflow:auto;background:#fbfcfd;min-height:280px}
+  .bubble{max-width:78%;padding:9px 12px;border-radius:12px;font-size:14.5px;line-height:1.65;margin-bottom:12px;word-break:break-word;white-space:pre-wrap}
+  .bubble.user{background:var(--navy);color:#fff;margin-left:auto;border-bottom-right-radius:4px}
+  .bubble.bot,.bubble.assistant{background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}
+  .bubble.agent{background:#fff4e3;border:1px solid var(--amber);border-bottom-left-radius:4px}
+  .bubble .bm{font-size:11.5px;opacity:.7;display:block;margin-bottom:3px}
+  .chat-compose{border-top:1px solid var(--line);padding:12px;display:flex;gap:8px;align-items:flex-end;background:#fff}
+  .chat-compose textarea{flex:1;min-height:44px;max-height:120px;resize:vertical}
+  .st{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#eef3f6;color:var(--navy)}
+  .st.needs_human{background:#fff0d6;color:#925b00}
+  .st.human_active{background:#e3f4ea;color:#1c6b3a}
+  .st.closed{background:#eceff1;color:#667}
+  @media(max-width:820px){.chat-layout{grid-template-columns:1fr}.chat-list{max-height:220px}}
+  code{background:#eef3f6;padding:2px 6px;border-radius:5px;font-size:13px}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:10px 18px;border-radius:9px;font-size:14.5px;opacity:0;pointer-events:none;transition:.2s;z-index:200}
+  .toast.on{opacity:1;transform:translateX(-50%)}
+  .art-title{font-size:16.5px;color:var(--navy);margin:22px 0 12px;border-bottom:1px solid var(--line);padding-bottom:8px}
+  .art-title:first-child{margin-top:0}
+  #artBody input.f,#artBody textarea.f{width:100%}
+  #artBody textarea.f{resize:vertical}
+  .lang-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .lang-chip{border:1px solid var(--line);border-radius:9px;padding:10px;text-align:center;font-size:13px;cursor:pointer;background:#fff}
+  .lang-chip:hover{border-color:var(--amber)}
+  .lang-chip.on{border-color:var(--navy);background:#eef5f9;font-weight:700;color:var(--navy)}
+  .lang-chip.has{background:#e6f5ef;color:var(--ok);border-color:#9cd6be}
+  .lang-chip.on.has{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .lang-chip small{display:block;font-size:11px;opacity:.7;margin-top:3px}
+  .tag.draft{background:#eef1f3;color:#667}
+  .tag.published{background:#e6f5ef;color:var(--ok)}
+  @media(max-width:820px){.side{width:62px}.brand{font-size:0;padding:18px}.nav a{font-size:0;padding:12px;text-align:center}.nav a:after{content:"●";font-size:13px}.nav a.on:after{content:"◆"}.cards{grid-template-columns:1fr 1fr}.content{padding:16px}.kb-row,.kb-head{grid-template-columns:1fr}.drawer{width:100%}}
+
+.chat-detail .cd-h{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.chat-detail .cd-b{padding:16px;overflow:auto;max-height:440px}
+.chat-detail .cd-f{padding:14px;border-top:1px solid var(--line);display:flex;gap:8px}
+.cd-msg{margin-bottom:12px;display:flex}
+.cd-msg.user{justify-content:flex-end}
+.cd-msg .bubble{max-width:78%;padding:10px 13px;border-radius:12px;font-size:14.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.cd-msg.user .bubble{background:var(--navy);color:#fff;border-bottom-right-radius:3px}
+.cd-msg.bot .bubble,.cd-msg.agent .bubble{background:#fff;border:1px solid var(--line);border-bottom-left-radius:3px}
+.cd-msg.agent .bubble{border-color:var(--amber)}
+.cd-msg.note{justify-content:center}
+.cd-msg.note .bubble{background:#fffbe8;border:1px dashed #e0c060;color:#7a5c00;max-width:85%;border-radius:8px;font-size:14px}
+.cd-msg.note .who{text-align:center;color:#a07d1a}
+.cd-f .note-mode{background:#e8a317!important}
+.cd-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:6px}
+.cd-meta select{width:auto;padding:3px 8px;font-size:13px}
+.cd-msg .who{font-size:11px;color:var(--muted);margin-bottom:3px}
+.cd-att{margin-top:8px}
+.cd-att img{max-width:260px;max-height:200px;border-radius:8px;display:block;cursor:zoom-in;border:1px solid var(--line)}
+.cd-att a{display:inline-flex;align-items:center;gap:6px;color:var(--navy);text-decoration:none;background:#f4f7f9;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px}
+.cd-att a:hover{border-color:var(--amber)}
+.cd-f .att-btn{position:relative;padding:9px 13px;border:1px solid var(--line);background:#fff;border-radius:9px;font-size:14.5px;line-height:1;display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--navy);font-weight:600;transition:background .15s,border-color .15s,transform .12s}
+.cd-f .att-btn:hover{background:var(--navy);color:#fff;border-color:var(--navy)}
+.cd-f .att-btn:active{transform:scale(.96)}
+.cd-f .att-btn::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);left:0;white-space:nowrap;background:#0e2a3b;color:#fff;font-size:12.5px;font-weight:400;padding:6px 10px;border-radius:6px;opacity:0;pointer-events:none;transform:translateY(4px);transition:opacity .16s,transform .16s;box-shadow:0 4px 12px rgba(0,0,0,.2);z-index:5}
+.cd-f .att-btn:hover::after{opacity:1;transform:none}
+.cd-f input[type=file]{display:none}
+.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.snippet{background:#0e2a3b;color:#cfe0ea;padding:16px;border-radius:10px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.7;white-space:pre-wrap;word-break:break-all;user-select:all}
+/* 宽屏优化：内容铺满，会话区更高 */
+.content{max-width:none}
+.chat-layout{grid-template-columns:320px 1fr;min-height:560px}
+.chat-detail .cd-b{max-height:560px}
+/* 用户编辑模态框 */
+.modal{position:fixed;inset:0;background:rgba(16,40,56,.45);z-index:300;display:none;align-items:center;justify-content:center;padding:20px}
+.modal.on{display:flex}
+.modal-box{width:440px;max-width:100%;background:#fff;border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.3);overflow:hidden;animation:modalIn .2s ease-out}
+@keyframes modalIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.modal-h{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.modal-h b{font-size:17.5px;color:var(--navy)}
+.modal-x{background:none;border:0;color:var(--muted);font-size:26.5px;cursor:pointer;line-height:1;width:30px;height:30px;border-radius:50%}
+.modal-x:hover{background:#f0f3f5;color:var(--navy)}
+.modal-b{padding:22px}
+.modal-f{padding:16px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px;background:#fafcfd}
+.modal .req{color:var(--danger)}
+.settings-grid{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;align-items:start}
+/* 功能说明网格 / 状态提示 / 统计行 */
+.feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.feature-item{border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:5px;background:#fafcfd}
+.feature-item .fi-icon{font-size:24px;line-height:1}
+.feature-item b{font-size:15.5px;color:var(--navy)}
+.feature-item span{font-size:14px;color:var(--muted);line-height:1.5}
+.status-banner{padding:13px 16px;border-radius:10px;font-size:15px;line-height:1.6}
+.status-banner.warn{background:#fff7e8;border:1px solid #f0d5a0;color:#8a5a12}
+.status-banner.ok{background:#eaf7f0;border:1px solid #b8e0c8;color:#16653a}
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+.settings-form .panel{margin-bottom:4px}
+.preview-wrap{background:#0f1a24;border-radius:14px;padding:24px 20px;min-height:520px;position:relative;display:flex;align-items:flex-start;justify-content:center}
+.preview-panel{width:280px;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.35);font-size:13px}
+.pv-head{background:var(--pv-color,#153e5c);color:#fff;padding:12px;display:flex;align-items:center;gap:9px}
+.pv-avatar{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14.5px;flex:none}
+.pv-head-txt{flex:1;min-width:0}
+.pv-head-txt b{display:block;font-size:14.5px}
+.pv-head-txt small{display:flex;align-items:center;opacity:.85;font-size:11.5px;margin-top:3px}
+.pv-dot{width:6px;height:6px;border-radius:50%;background:#7ee0b0;display:inline-block;margin-right:5px}
+.pv-x{background:none;border:0;color:#fff;font-size:20px;opacity:.7}
+.pv-body{background:#f7f9fb;padding:14px;min-height:230px}
+.pv-row{display:flex;align-items:flex-end;gap:6px}
+.pv-av{width:22px;height:22px;border-radius:50%;background:var(--pv-soft,#e3e8eb);color:var(--pv-color,#153e5c);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex:none}
+.pv-msg{background:#fff;border:1px solid #e8edf1;border-radius:10px;border-bottom-left-radius:3px;padding:9px 11px;font-size:12.5px;line-height:1.6;max-width:210px;word-break:break-word}
+.pv-quick{padding:8px 10px;display:flex;gap:5px;flex-wrap:wrap}
+.pv-quick span{background:#fff;border:1px solid #dce3e8;border-radius:999px;padding:4px 8px;font-size:11px;color:var(--pv-color,#153e5c)}
+.pv-foot{border-top:1px solid #eef2f4;padding:9px 10px;display:flex;align-items:center;gap:6px}
+.pv-att{color:var(--muted)}
+.pv-input{flex:1;border:1px solid #e4eaee;border-radius:8px;padding:7px 9px;color:#9aa8b2;font-size:12px}
+.pv-send{background:var(--pv-color,#153e5c);color:#fff;border-radius:8px;padding:7px 11px;font-size:12px}
+.pv-bubble{position:absolute;right:14px;bottom:14px;width:46px;height:46px;border-radius:50%;background:var(--pv-color,#153e5c);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 12px rgba(0,0,0,.3)}
+/* ===== 交互细节：hover / transition / focus ===== */
+.btn,.nav a,.chat-item,.modal-x,th,.tag{transition:background .15s,color .15s,border-color .15s,transform .15s,box-shadow .15s}
+input.f,select.f,textarea.f{transition:border-color .18s,box-shadow .18s}
+input.f:focus,select.f:focus,textarea.f:focus{border-color:var(--navy);box-shadow:0 0 0 3px rgba(21,62,92,.1)}
+/* 颜色预设按钮 */
+#colorPresets button{transition:transform .15s,box-shadow .15s}
+#colorPresets button:hover{transform:scale(1.15);box-shadow:0 2px 8px rgba(0,0,0,.18)}
+/* 快捷问题 chip */
+.pv-quick span{transition:transform .12s,border-color .15s}
+.pv-quick span:hover{transform:translateY(-1px);border-color:var(--pv-color)}
+/* 表格整行可点感 */
+tbody tr{cursor:default}
+/* 保存/操作按钮按压反馈 */
+.btn:active{transform:scale(.97)}
+/* 滚动条美化 */
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#cbd5dc;border-radius:8px}
+::-webkit-scrollbar-thumb:hover{background:#a9b8c2}
+/* ===== 全站字体放大（后台统一可读性提升）===== */
+body{font-size:16.5px!important}
+.brand{font-size:21px!important}
+.nav a{font-size:16.5px!important;padding:12px 14px!important}
+.side-foot{font-size:14px!important}
+.top h2{font-size:21px!important}
+.top .who{font-size:15px!important}
+.panel h3{font-size:17.5px!important}
+.stat .n{font-size:35px!important}
+.stat .l{font-size:15px!important}
+input.f,select.f,textarea.f{font-size:16px!important;padding:11px 13px!important}
+label.f{font-size:15px!important}
+.btn{font-size:16px!important}
+.btn.sm{font-size:15px!important}
+table{font-size:16px!important}
+th{font-size:14.5px!important}
+.tag{font-size:14px!important}
+.hint{font-size:15px!important}
+.empty{font-size:16px!important}
+.kv{font-size:16px!important}
+.chat-item .ci-top{font-size:16px!important}
+.chat-item .ci-sub,.chat-item .ci-prev{font-size:15px!important}
+.chat-item .ci-time{font-size:14px!important}
+.cd-msg .bubble{font-size:16px!important}
+.cd-msg .who{font-size:13px!important}
+.modal-h b{font-size:20px!important}
+.modal-b input.f,.modal-b select.f{font-size:16.5px!important}
+.login-box h1{font-size:26.5px!important}
+.login-box p{font-size:15.5px!important}
+</style>
+</head>
+<style id="embed-mobile">
+@media(max-width:760px){
+  body.embed-mode .content{padding:0 0 20px!important}
+  body.embed-mode .cards{grid-template-columns:repeat(2,1fr)!important;gap:10px!important}
+  body.embed-mode .settings-grid{grid-template-columns:1fr!important}
+  body.embed-mode .settings-preview,body.embed-mode .preview-wrap{display:none!important}
+  body.embed-mode .chat-layout{grid-template-columns:1fr!important;gap:10px!important}
+  body.embed-mode .chat-list{max-height:210px!important}
+  body.embed-mode .chat-detail{min-height:420px!important}
+  body.embed-mode .kb-row{grid-template-columns:1fr 34px!important}
+  body.embed-mode .kb-row textarea{min-height:64px}
+  body.embed-mode .grid2{grid-template-columns:1fr!important}
+  body.embed-mode .panel{padding:14px!important;border-radius:12px!important}
+  body.embed-mode .view .row,body.embed-mode .toolbar{flex-wrap:wrap;gap:8px}
+  body.embed-mode table{display:block;overflow-x:auto;white-space:nowrap;min-width:520px}
+  body.embed-mode .cd-msg{max-width:88%!important}
+  body.embed-mode .hero,body.embed-mode .cs-hero{padding:16px!important}
+  body.embed-mode .feature-grid{grid-template-columns:1fr 1fr!important}
+  body.embed-mode input,body.embed-mode select,body.embed-mode textarea{font-size:16px!important}
+  body.embed-mode .chat-detail{padding-bottom:4px}
+}
+</style>
+<style id="embed-override">
+/* ===== 嵌入 CMS 后台：统一采用 CMS 视觉风格 ===== */
+html.embed #login{display:none!important}
+body.embed-mode{
+  --navy:#1d1f27; --navy2:#2a2d3a; --amber:#6c3cff;
+  --bg:#f4f5f8; --card:#fff; --line:#eceef3; --text:#1d1f27;
+  --muted:#8a8fa3; --ok:#16a34a; --warn:#d97706; --danger:#dc2626;
+  background:#fff; color:#1d1f27; font-size:15px!important;
+}
+body.embed-mode #app{display:block!important}
+body.embed-mode .side,body.embed-mode .top{display:none!important}
+body.embed-mode .main{width:100%;max-width:none}
+body.embed-mode .content{padding:0 2px 18px;max-width:none;background:transparent}
+body.embed-mode .view{animation:fadeIn .18s ease}
+@keyframes fadeIn{from{opacity:.55;transform:translateY(3px)}to{opacity:1;transform:none}}
+body.embed-mode .panel{background:#fff;border:1px solid #eceef3;border-radius:12px;padding:20px 22px;margin-bottom:16px;box-shadow:0 1px 3px rgba(20,20,40,.02)}
+body.embed-mode .panel h3{font-size:16px!important;margin:0 0 14px;color:#1d1f27;font-weight:700;letter-spacing:-.01em}
+body.embed-mode .hint{font-size:14px!important;color:#8a8fa3;line-height:1.75}
+body.embed-mode .row{gap:10px}
+body.embed-mode .btn{background:#6c3cff;border-radius:8px;padding:9px 15px;font-size:14px!important;font-weight:600;color:#fff;box-shadow:0 1px 2px rgba(108,60,255,.18);transition:.15s}
+body.embed-mode .btn:hover{background:#5a2ee6}
+body.embed-mode .btn.ghost{background:#fff;color:#4b5563;border:1px solid #e5e7ef;box-shadow:none}
+body.embed-mode .btn.ghost:hover{background:#f7f5ff;color:#6c3cff;border-color:#d8ccff}
+body.embed-mode .btn.sm{padding:6px 11px;font-size:13px!important}
+body.embed-mode .btn.amber{background:#fffbeb;color:#b45309;border:1px solid #fde68a}
+body.embed-mode .btn.danger{background:#fff1f2;color:#be123c;border:1px solid #fecdd3}
+body.embed-mode .btn.danger:hover{background:#ffe4e6}
+body.embed-mode input.f,body.embed-mode select.f,body.embed-mode textarea.f{border:1px solid #e5e7ef;border-radius:8px;padding:8px 11px;font-size:14.5px!important;color:#1d1f27;background:#fff;box-shadow:none}
+body.embed-mode input.f:focus,body.embed-mode select.f:focus,body.embed-mode textarea.f:focus{border-color:#6c3cff;box-shadow:0 0 0 3px rgba(108,60,255,.12)}
+body.embed-mode label.f{font-size:13px!important;color:#6b7085;font-weight:600}
+body.embed-mode code{background:#f4f5f8;border-radius:5px;padding:2px 6px;font-size:13px;color:#6c3cff}
+
+/* KPI 卡片 */
+body.embed-mode .cards,body.embed-mode .stat-row{grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+body.embed-mode .stat{border:1px solid #eceef3;border-radius:12px;padding:18px 20px;background:#fff;box-shadow:0 1px 3px rgba(20,20,40,.02);position:relative;overflow:hidden;transition:.15s}
+body.embed-mode .stat:hover{border-color:#d8ccff;transform:translateY(-1px);box-shadow:0 4px 14px rgba(108,60,255,.08)}
+body.embed-mode .stat::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#6c3cff}
+body.embed-mode .cards .stat:nth-child(1)::before{background:#6c3cff}
+body.embed-mode .cards .stat:nth-child(2)::before{background:#2563eb}
+body.embed-mode .cards .stat:nth-child(3)::before{background:#0891b2}
+body.embed-mode .cards .stat:nth-child(4)::before{background:#e11d48}
+body.embed-mode .stat-row .stat:nth-child(1)::before{background:#6c3cff}
+body.embed-mode .stat-row .stat:nth-child(2)::before{background:#d97706}
+body.embed-mode .stat-row .stat:nth-child(3)::before{background:#16a34a}
+body.embed-mode .stat-row .stat:nth-child(4)::before{background:#0891b2}
+body.embed-mode .stat .n{font-size:28.5px!important;font-weight:700;color:#1d1f27!important;letter-spacing:-.03em;line-height:1.15}
+body.embed-mode .cards .stat:nth-child(1) .n{color:#6c3cff!important}
+body.embed-mode .cards .stat:nth-child(2) .n{color:#2563eb!important}
+body.embed-mode .cards .stat:nth-child(3) .n{color:#0891b2!important}
+body.embed-mode .cards .stat:nth-child(4) .n{color:#e11d48!important}
+body.embed-mode .stat .l{font-size:14px!important;color:#8a8fa3!important;margin-top:5px}
+
+/* 工作台横幅 */
+body.embed-mode .cs-hero{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:linear-gradient(115deg,#f5f1ff 0%,#eef4ff 55%,#fff 100%);border:1px solid #e8e1ff;border-radius:12px;padding:18px 22px;margin-bottom:18px}
+body.embed-mode .cs-hero-title{font-size:17.5px;font-weight:700;color:#1d1f27;letter-spacing:-.01em}
+body.embed-mode .cs-hero-sub{font-size:14px;color:#6b7085;margin-top:5px;line-height:1.7;max-width:720px}
+body.embed-mode .cs-hero-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* 表格 */
+body.embed-mode table{font-size:14.5px!important}
+body.embed-mode th{padding:10px 12px;background:#fafbfc;color:#8a8fa3;font-size:13px!important;font-weight:600;border-bottom:1px solid #eceef3}
+body.embed-mode td{padding:12px;border-bottom:1px solid #f2f3f7;font-size:14.5px!important;vertical-align:middle;color:#4b5563}
+body.embed-mode tr:hover td{background:#fcfbff}
+body.embed-mode .tag{font-size:12px!important;padding:2px 8px;border-radius:99px;background:#f1f2f6;color:#6b7280}
+body.embed-mode .tag.new{background:#fff0e6;color:#c2410c}
+body.embed-mode .tag.contacted{background:#e9f9ef;color:#15803d}
+body.embed-mode .tag.closed{background:#f1f2f6;color:#9ca3af}
+body.embed-mode .badge{background:#e11d48;color:#fff}
+body.embed-mode .empty{padding:46px 20px;color:#9a9eaa;font-size:14.5px!important;background:#fbfbfe;border-radius:10px;border:1px dashed #e5e7ef}
+
+/* 会话管理 */
+body.embed-mode .chat-layout{grid-template-columns:300px minmax(0,1fr);gap:16px;height:calc(100vh - 238px);min-height:540px}
+body.embed-mode .chat-list{border:1px solid #eceef3;border-radius:12px;max-height:none;height:100%;overflow:auto;background:#fff}
+body.embed-mode .chat-item{padding:13px 14px;border-bottom:1px solid #f2f3f7}
+body.embed-mode .chat-item:hover{background:#faf9ff}
+body.embed-mode .chat-item.on{background:#f5f1ff;border-left:3px solid #6c3cff}
+body.embed-mode .chat-item .ci-top{font-size:14.5px!important;color:#1d1f27}
+body.embed-mode .chat-item .ci-sub,body.embed-mode .chat-item .ci-prev{font-size:13px!important;color:#8a8fa3}
+body.embed-mode .chat-item .ci-time{font-size:12px!important;color:#9a9eaa}
+body.embed-mode .chat-detail{border:1px solid #eceef3;border-radius:12px;min-height:0;height:100%;background:#fff;overflow:hidden}
+body.embed-mode .chat-detail .cd-h{padding:14px 18px;border-bottom:1px solid #eceef3;background:#fff}
+body.embed-mode .chat-detail .cd-b{flex:1;max-height:none;padding:18px;background:#f8f9fc;overflow:auto}
+body.embed-mode .cd-msg{margin-bottom:14px}
+body.embed-mode .cd-msg .bubble{font-size:14.5px!important;line-height:1.65;padding:10px 13px;border-radius:12px;max-width:76%}
+body.embed-mode .cd-msg.user .bubble{background:#fff;border:1px solid #e8eaf2;color:#1d1f27;border-radius:12px 12px 4px 12px}
+body.embed-mode .cd-msg.bot .bubble{background:#fff;border:1px solid #e8eaf2;color:#1d1f27;border-bottom-left-radius:4px}
+body.embed-mode .cd-msg.agent .bubble{background:linear-gradient(135deg,#6c3cff,#8b5cf6);color:#fff;border:0;border-bottom-left-radius:4px;box-shadow:0 2px 8px rgba(108,60,255,.18)}
+body.embed-mode .cd-msg .who{font-size:12px!important;color:#9a9eaa;margin-bottom:4px}
+body.embed-mode .cd-msg.note .bubble{background:#fffbeb;border:1px dashed #fcd34d;color:#92400e}
+body.embed-mode .cd-msg.note .who{color:#b45309}
+body.embed-mode .chat-detail .cd-f{padding:12px 14px;border-top:1px solid #eceef3;background:#fff;gap:8px;align-items:center;position:relative}
+body.embed-mode .cd-f input.f#replyText{flex:1;min-height:40px;border-radius:10px}
+body.embed-mode .cd-f .att-btn{padding:8px 11px;font-size:14px;border-radius:8px;border-color:#e5e7ef;color:#4b5563;font-weight:500}
+body.embed-mode .cd-f .att-btn:hover{background:#f5f1ff;color:#6c3cff;border-color:#d8ccff}
+body.embed-mode .cd-f .att-btn::after{background:#1d1f27}
+body.embed-mode .cd-f .btn{flex:none}
+body.embed-mode .cd-att img{border-radius:10px;max-width:280px}
+body.embed-mode .cd-att a{color:#4b5563;background:#f8f9fc;border-color:#eceef3}
+body.embed-mode .live-dot{background:#16a34a}
+body.embed-mode .st.needs_human{background:#fff0e6;color:#c2410c}
+body.embed-mode .st.human_active{background:#e9f9ef;color:#15803d}
+body.embed-mode .st.closed{background:#f1f2f6;color:#9ca3af}
+
+/* 表情选择器（会话回复） */
+.emoji-panel{position:absolute;bottom:calc(100% + 8px);left:12px;width:320px;background:#fff;border:1px solid #eceef3;border-radius:12px;box-shadow:0 10px 30px rgba(20,20,40,.15);padding:8px;display:none;grid-template-columns:repeat(8,1fr);gap:2px;z-index:30;max-height:220px;overflow:auto}
+.emoji-panel button{background:none;border:0;font-size:20px;height:32px;width:100%;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;line-height:1;transition:.12s}
+.emoji-panel button:hover{background:#f5f1ff;transform:scale(1.12)}
+.emoji-btn-f{font-size:17.5px!important;padding:8px 11px!important;line-height:1}
+
+/* 知识库 */
+body.embed-mode .kb-head{grid-template-columns:210px 1fr 92px 36px;gap:10px;padding:0 14px;font-size:13px!important;color:#9a9eaa;font-weight:600;margin-bottom:8px}
+body.embed-mode .kb-row{grid-template-columns:210px 1fr 92px 36px;gap:10px;background:#fff;border:1px solid #eceef3;border-radius:11px;padding:12px 14px;margin-bottom:10px;align-items:start;box-shadow:0 1px 2px rgba(20,20,40,.015);transition:.15s}
+body.embed-mode .kb-row:hover{border-color:#d8ccff}
+body.embed-mode .kb-row textarea{min-height:60px;font-size:14px!important;line-height:1.6;resize:vertical}
+body.embed-mode .kb-row input.f{font-size:14px!important}
+body.embed-mode .kb-src{display:inline-flex;align-items:center;justify-content:center;padding:3px 8px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap;background:#f1f2f6;color:#6b7280}
+body.embed-mode .kb-src.faq{background:#e0f2fe;color:#0369a1}
+body.embed-mode .kb-src.article{background:#f0ecff;color:#6c3cff}
+body.embed-mode .kb-src.manual{background:#dcfce7;color:#15803d}
+body.embed-mode .kb-src.seed{background:#f1f2f6;color:#6b7280}
+
+/* 话术 / 功能说明 / 设置 */
+body.embed-mode .feature-grid{gap:12px}
+body.embed-mode .feature-item{border:1px solid #eceef3;border-radius:11px;padding:14px;background:#fbfbfe}
+body.embed-mode .feature-item .fi-icon{font-size:22px}
+body.embed-mode .feature-item b{font-size:14.5px!important;color:#1d1f27}
+body.embed-mode .feature-item span{font-size:13px!important;color:#8a8fa3;line-height:1.6}
+body.embed-mode .status-banner.ok{background:#f0fdf4;border-color:#bbf7d0;color:#15803d}
+body.embed-mode .status-banner.warn{background:#fffbeb;border-color:#fde68a;color:#92500a}
+body.embed-mode .settings-grid{grid-template-columns:minmax(0,1fr) 360px;gap:18px}
+body.embed-mode .settings-form .panel{margin-bottom:14px}
+body.embed-mode .settings-preview .panel{background:transparent;border:0;box-shadow:none;padding:0}
+body.embed-mode .preview-wrap{background:linear-gradient(160deg,#f5f1ff 0%,#eef4ff 100%);min-height:440px;border-radius:12px;border:1px solid #e8e1ff;padding:20px 14px}
+body.embed-mode .preview-panel{width:260px;border-radius:14px;box-shadow:0 12px 32px rgba(40,30,90,.16)}
+body.embed-mode .pv-head{background:var(--pv-color,#153e5c)}
+body.embed-mode .pv-send,body.embed-mode .pv-bubble{background:var(--pv-color,#153e5c)}
+body.embed-mode .pv-body{background:#f8f9fc}
+body.embed-mode .modal{background:rgba(17,24,39,.45)}
+body.embed-mode .modal-box{border-radius:14px}
+body.embed-mode .modal-h b{color:#1d1f27}
+body.embed-mode .modal-f{background:#fafbfe}
+body.embed-mode::-webkit-scrollbar{width:8px;height:8px}
+body.embed-mode ::-webkit-scrollbar-thumb{background:#d5d7e0;border-radius:8px}
+body.embed-mode ::-webkit-scrollbar-thumb:hover{background:#b9bdcc}
+
+@media(max-width:900px){
+  body.embed-mode .cards,body.embed-mode .stat-row{grid-template-columns:1fr 1fr}
+  body.embed-mode .chat-layout{grid-template-columns:1fr;height:auto}
+  body.embed-mode .chat-list{max-height:240px}
+  body.embed-mode .settings-grid{grid-template-columns:1fr}
+  body.embed-mode .kb-row,body.embed-mode .kb-head{grid-template-columns:1fr}
+  body.embed-mode .kb-head{display:none}
+}
+</style>
+<body>
+
+<div id="login">
+  <div class="login-box">
+    <h1>界外<em style="font-style:normal;color:var(--amber)">智能客服</em></h1>
+    <p id="loginTip">全新独立 AI 客服系统 · 请输入账号和密码</p>
+    <input id="loginUser" type="text" placeholder="用户名" autocomplete="username" style="margin-bottom:10px">
+    <input id="pw" type="password" placeholder="密码" autocomplete="current-password">
+    <button class="btn full" id="loginBtn">登录</button>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+  <aside class="side">
+    <div class="brand">界外<em>客服</em></div>
+    <nav class="nav">
+      <a href="#" data-view="dash" class="on">概览</a>
+      <a href="#" data-view="chats">会话 <span id="chatBadge" class="badge" style="display:none;cursor:pointer" title="点击定位到待人工会话" onclick="gotoNeedHuman(event)">0</span></a>
+      <a href="#" data-view="leads">线索</a>
+      <a href="#" data-view="kb">知识库</a>
+      <a href="#" data-view="articles">文章</a>
+      <a href="#" data-view="canned">话术库</a>
+      <a href="#" data-view="email">邮件通知</a>
+      <a href="#" data-view="widget">挂件设置</a>
+      <a href="#" data-view="install">安装代码</a>
+      <a href="#" data-view="users" id="usersMenu">用户管理</a>
+      <a href="#" data-view="audit" id="auditMenu">审计日志</a>
+      <a href="#" data-view="settings">系统设置</a>
+    </nav>
+    <div class="side-foot" id="modeFoot">独立系统 · 实时在线</div>
+  </aside>
+  <div class="main">
+    <div class="top"><h2 id="viewTitle">概览</h2><div class="who"><span class="live-dot"></span><span id="who">AI 助手在线</span> <button class="btn sm ghost" id="logout" style="margin-left:10px">退出</button></div></div>
+    <div class="content">
+
+      <section class="view on" data-v="dash">
+        <div class="cs-hero">
+          <div><div class="cs-hero-title">智能客服工作台</div><div class="cs-hero-sub">AI 助手 7×24 小时接待官网访客，常见问题自动作答；需要人工处理时会进入「会话管理」，客服可直接接管回复。官网文章与 FAQ 发布后会自动同步到知识库。</div></div>
+          <div class="cs-hero-actions"><button class="btn sm ghost" data-goto="chats">进入会话管理</button><button class="btn sm ghost" data-goto="kb">维护知识库</button></div>
+        </div>
+        <div class="cards">
+          <div class="stat"><div class="n" id="sConv">0</div><div class="l">总会话</div></div>
+          <div class="stat"><div class="n" id="sMsg">0</div><div class="l">总消息</div></div>
+          <div class="stat"><div class="n" id="sKb">0</div><div class="l">知识库条目</div></div>
+          <div class="stat"><div class="n" id="sHuman">0</div><div class="l">待人工处理</div></div>
+        </div>
+        <div class="panel">
+          <div class="row"><h3 style="margin:0">最近会话</h3><div class="spacer"></div><button class="btn sm" data-goto="chats">查看全部</button></div>
+          <div id="recent"></div>
+        </div>
+        <div class="panel"><h3>使用说明</h3><p class="hint">挂件已安装在官网页面的右下角，访客发起的咨询会实时进入「会话管理」。点击会话即可查看完整聊天记录并接管回复，支持发送文字、表情、图片与附件；知识库条目越完整，AI 回答越准确。</p></div>
+      </section>
+
+      <section class="view" data-v="chats">
+        <div class="panel">
+          <div class="row" style="margin-bottom:12px"><h3 style="margin:0">会话管理</h3><div class="spacer"></div><span class="hint"><span class="live-dot"></span>每 2.5 秒自动刷新</span><button class="btn sm ghost" id="chatRefresh">立即刷新</button></div>
+          <div class="row" style="margin-bottom:12px"><input class="f" id="chatSearch" placeholder="搜索会话 ID / 消息内容…" style="width:100%;max-width:320px"><select class="f" id="chatStatus"><option value="">全部状态</option><option value="bot">AI 接待中</option><option value="needs_human">待人工</option><option value="human_active">人工处理中</option><option value="closed">已结束</option></select><select class="f" id="chatAssignee"><option value="">全部受理人</option></select><button class="btn sm ghost" id="onlyMine" title="只看我受理的会话">只看自己</button><span class="hint" id="chatCount"></span></div>
+          <div class="chat-layout">
+            <div class="chat-list" id="chatList"></div>
+            <div class="chat-detail" id="chatDetail"><div class="hint" style="padding:24px;text-align:center">从左侧选一个会话查看并回复</div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" data-v="leads">
+        <div class="stat-row" id="leadStats">
+          <div class="stat"><div class="n" id="lsTotal">0</div><div class="l">全部线索</div></div>
+          <div class="stat"><div class="n" id="lsNew">0</div><div class="l">待跟进</div></div>
+          <div class="stat"><div class="n" id="lsContacted">0</div><div class="l">已联系</div></div>
+          <div class="stat"><div class="n" id="lsConv">0</div><div class="l">会话带来的线索</div></div>
+        </div>
+        <div class="panel">
+          <div class="row"><input class="f" id="leadQ" placeholder="搜索产品 / 市场 / 邮箱" style="min-width:220px"><div class="spacer"></div><button class="btn sm ghost" id="leadCsv">导出 CSV</button><button class="btn sm" id="leadNew">+ 新建线索</button></div>
+        </div>
+        <div class="panel" id="leadTable"></div>
+      </section>
+
+      <section class="view" data-v="kb">
+        <div class="panel">
+          <div class="row"><h3 style="margin:0">知识库条目</h3><div class="spacer"></div><button class="btn sm ghost" id="kbSync">从文章同步</button><button class="btn sm" id="kbSave">保存全部</button></div>
+          <p class="hint" style="margin:12px 0 16px">AI 根据这些条目回答客户。命中问题/触发词即可；留空的回答不会使用。</p>
+          <div class="kb-head"><span>问题 / 触发词</span><span>回答内容</span><span>来源</span><span></span></div>
+          <div id="kbList"></div>
+          <button class="btn sm ghost" id="kbAdd" style="margin-top:10px">+ 添加一条</button>
+        </div>
+      </section>
+
+      <section class="view" data-v="articles">
+        <div class="panel">
+          <div class="row"><h3 style="margin:0">文章（自动纳入知识库）</h3><div class="spacer"></div><button class="btn" id="artSync">从 CMS 同步文章</button></div>
+          <p class="hint" style="margin:12px 0 16px">从 CMS 只读同步所有已发布文章（含新发布）到知识库，AI 即可引用文章内容回答。每 5 分钟自动同步。</p>
+          <div id="syncResult" class="hint"></div>
+          <div id="artList" style="margin-top:16px"></div>
+        </div>
+      </section>
+
+      <section class="view" data-v="canned">
+        <div class="panel">
+          <div class="row"><h3 style="margin:0">快捷回复话术</h3><div class="spacer"></div><button class="btn sm" id="cannedNew">+ 新建话术</button></div>
+          <p class="hint" style="margin:10px 0 16px">客服在会话里点「话术」按钮即可一键插入预设回复，统一口径、提高回复速度。</p>
+          <div class="row" style="margin-bottom:14px"><input class="f" id="cannedQ" placeholder="搜索标题 / 分类 / 内容" style="min-width:260px"></div>
+          <div id="cannedList"></div>
+        </div>
+      </section>
+
+      <section class="view" data-v="audit">
+        <div class="panel">
+          <div class="row"><h3 style="margin:0">审计日志</h3><div class="spacer"></div><select class="f" id="auditFilter" style="width:auto"><option value="">全部操作</option><option value="登录">登录</option><option value="用户">用户管理</option><option value="设置">设置修改</option><option value="会话">会话操作</option><option value="话术">话术管理</option><option value="线索">线索管理</option></select></div>
+          <p class="hint" style="margin:10px 0 16px">记录账号和关键操作，便于追溯。默认显示最近 200 条。</p>
+          <div id="auditList"></div>
+        </div>
+      </section>
+
+      <section class="view" data-v="email">
+        <div class="panel">
+          <h3>邮件通知（Resend）</h3>
+          <p class="hint" style="margin:10px 0 18px">客户转人工或留资时，发邮件通知团队及时跟进。</p>
+          <div id="mailStatus" class="status-banner"></div>
+          <div class="grid2" style="margin-top:18px">
+            <div class="field"><label class="f">收件邮箱（多个用逗号分隔）</label><input class="f" id="mailTo" placeholder="hello@jiewai.cn"></div>
+            <div class="field"><label class="f">发件人名称</label><input class="f" id="mailFrom" placeholder="界外智能客服"></div>
+          </div>
+          <div class="row" style="margin-top:14px"><label style="font-size:15.5px"><input type="checkbox" id="mailEnabled" style="width:auto"> 启用邮件通知</label><div class="spacer"></div><button class="btn" id="mailSave">保存</button></div>
+          <p class="hint" id="mailTip" style="margin-top:12px"></p>
+        </div>
+        <div class="panel">
+          <h3>什么情况会发邮件</h3>
+          <div class="feature-grid">
+            <div class="feature-item"><div class="fi-icon">🙋</div><b>客户转人工</b><span>会话转入人工队列时通知</span></div>
+            <div class="feature-item"><div class="fi-icon">📝</div><b>客户留下联系方式</b><span>客户在对话中留邮箱/线索时通知</span></div>
+          </div>
+          <p class="hint" style="margin-top:16px">接入方式：在服务器 <code>/opt/jiwai-ai-cs/data/config.json</code> 中配置 <code>resendApiKey</code>（Resend 服务的 API Key），重启服务后即可真正发送。当前未配置时，仅保存设置不发送。</p>
+        </div>
+      </section>
+
+      <section class="view" data-v="widget">
+        <div class="panel">
+          <h3>挂件设置</h3>
+          <p class="hint" style="margin:10px 0 18px">官网右下角客服入口。完整的品牌、欢迎语、主题色、快捷问题等配置已整合到「系统设置」，这里保留最常用的联系信息设置。</p>
+          <div class="row" style="margin-bottom:16px"><button class="btn sm" onclick="switchView('settings')">打开系统设置（完整配置）→</button></div>
+          <div class="grid2">
+            <div class="field"><label class="f">标题</label><input class="f" id="wTitle" placeholder="界外出海 · 智能客服"></div>
+            <div class="field"><label class="f">副标题</label><input class="f" id="wSub" placeholder="AI 助手在线 · 通常几分钟内回复"></div>
+            <div class="field"><label class="f">联系邮箱</label><input class="f" id="wEmail" placeholder="hello@jiewai.cn"></div>
+            <div class="field"><label class="f">品牌简称</label><input class="f" id="wBrand" placeholder="界" maxlength="4"></div>
+          </div>
+          <button class="btn" id="wSave" style="margin-top:12px">保存设置</button>
+        </div>
+        <div class="panel">
+          <h3>挂件能做什么</h3>
+          <div class="feature-grid">
+            <div class="feature-item"><div class="fi-icon">💬</div><b>AI 自动应答</b><span>基于知识库 24 小时回答客户</span></div>
+            <div class="feature-item"><div class="fi-icon">🙋</div><b>一键转人工</b><span>答不了自动转，客服实时接管</span></div>
+            <div class="feature-item"><div class="fi-icon">📎</div><b>收发附件</b><span>客户和客服都能发图片/文件</span></div>
+            <div class="feature-item"><div class="fi-icon">🌐</div><b>官网即插即用</b><span>一行脚本嵌入任意页面</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" data-v="install">
+        <div class="panel">
+          <h3>官网安装代码</h3>
+          <p class="hint" style="margin:10px 0 16px">把下面代码贴到官网页面 <code>&lt;/body&gt;</code> 前即可。挂件脚本自动适配部署路径，无需其他依赖。</p>
+          <div class="snippet" id="snippet"></div>
+          <button class="btn sm ghost" id="copySnippet" style="margin-top:12px">复制代码</button>
+        </div>
+        <div class="panel">
+          <h3>不同平台的安装方式</h3>
+          <div class="feature-grid">
+            <div class="feature-item"><div class="fi-icon">🌐</div><b>普通 HTML 网站</b><span>直接把代码贴到 </body> 前</span></div>
+            <div class="feature-item"><div class="fi-icon">📄</div><b>WordPress</b><span>装「Insert Headers and Footers」插件，贴到 Footer</span></div>
+            <div class="feature-item"><div class="fi-icon">⚛️</div><b>React / Vue</b><span>在 index.html 的 body 末尾加入脚本</span></div>
+            <div class="feature-item"><div class="fi-icon">🛒</div><b>Shopify</b><span>主题编辑 → theme.liquid → </body> 前</span></div>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>安装后检查</h3>
+          <p class="hint">1. 刷新官网，右下角应出现客服气泡图标<br>2. 点击气泡，确认标题/欢迎语与后台设置一致<br>3. 发一条测试消息，回到这里看「会话管理」是否收到<br>4. 如有缓存，强制刷新（Ctrl+F5）或清除 CDN 缓存</p>
+        </div>
+      </section>
+
+      <section class="view" data-v="users">
+        <div class="stat-row" id="userStats">
+          <div class="stat"><div class="n" id="usTotal">0</div><div class="l">全部账号</div></div>
+          <div class="stat"><div class="n" id="usAdmin">0</div><div class="l">管理员</div></div>
+          <div class="stat"><div class="n" id="usAgent">0</div><div class="l">客服</div></div>
+          <div class="stat"><div class="n" id="usActive">0</div><div class="l">启用中</div></div>
+        </div>
+        <div class="panel">
+          <div class="row"><h3 style="margin:0">用户管理</h3><div class="spacer"></div><button class="btn sm" id="userNew">+ 新建用户</button></div>
+          <p class="hint" style="margin:10px 0 16px">每个客服用自己的账号密码登录，回复自动署名，可溯源。客服只能看到「概览」和「会话管理」，管理员可管理全部功能。</p>
+          <div id="userTable"></div>
+        </div>
+        <div class="panel">
+          <h3>登录日志</h3>
+          <p class="hint" style="margin:10px 0 16px">记录最近 100 次登录尝试（含失败），可排查账号异常。</p>
+          <div id="loginLogs"></div>
+        </div>
+      </section>
+
+      <section class="view" data-v="settings">
+        <div class="settings-grid">
+          <div class="settings-form">
+            <div class="panel">
+              <h3>站点信息</h3>
+              <p class="hint" style="margin:10px 0 18px">访客看到的品牌信息，转人工话术会引用联系邮箱。</p>
+              <div class="grid2">
+                <div class="field"><label class="f">站点名称</label><input class="f" id="setSiteName" placeholder="界外出海"></div>
+                <div class="field"><label class="f">联系邮箱</label><input class="f" id="setEmail" placeholder="hello@jiewai.cn"></div>
+              </div>
+            </div>
+            <div class="panel">
+              <h3>客服人设 · 欢迎语</h3>
+              <p class="hint" style="margin:10px 0 18px">访客打开客服窗口时看到的第一句话，建议简洁友好、说明能提供什么帮助。留空则使用默认欢迎语。</p>
+              <div class="field"><label class="f">欢迎语内容 <span class="hint" id="welcomeCount" style="float:right;font-size:13px"></span></label><textarea class="f" id="setWWelcome" rows="9" placeholder="您好！我是 AI 客服助手，可以解答关务报关、海外市场等问题。请问想了解哪一块？" style="width:100%;min-height:220px;line-height:1.9;font-size:16.5px"></textarea></div>
+              <div class="field"><label class="f">默认快捷问题（每行一个，访客可一键点击）</label><textarea class="f" id="setWQuick" rows="6" placeholder="你们做什么业务？&#10;报关需要什么资料？&#10;转人工" style="width:100%;min-height:160px;line-height:1.9;font-size:16.5px"></textarea></div>
+            </div>
+            <div class="panel">
+              <h3>挂件外观</h3>
+              <p class="hint" style="margin:10px 0 18px">官网客服入口的显示内容，保存后访客刷新页面即可看到。</p>
+              <div class="grid2">
+                <div class="field"><label class="f">挂件标题</label><input class="f" id="setWTitle" placeholder="界外出海 · 智能客服"></div>
+                <div class="field"><label class="f">在线状态副标题</label><input class="f" id="setWSub" placeholder="AI 助手在线 · 通常几分钟内回复"></div>
+                <div class="field"><label class="f">品牌图标文字</label><input class="f" id="setWBrand" placeholder="界" maxlength="4"></div>
+                <div class="field"><label class="f">挂件位置</label><select class="f" id="setWPosition"><option value="right">右下角</option><option value="left">左下角</option></select></div>
+              </div>
+              <div class="field"><label class="f">主题色</label><div class="row" id="colorPresets" style="margin:8px 0 10px"></div><input class="f" id="setWColor" type="color" value="#153e5c" style="width:90px;padding:4px;height:40px"></div>
+              <button class="btn" id="settingsSave" style="margin-top:12px">保存设置</button>
+            </div>
+            <div class="panel">
+              <h3>会话超时</h3>
+              <p class="hint" style="margin:10px 0 18px">长时间无新消息的会话会自动结束，避免一直挂在待办里。填 0 表示不自动结束。系统每 60 秒检查一次。</p>
+              <div class="grid2">
+                <div class="field"><label class="f">AI 会话无响应（分钟）</label><input class="f" id="setTimeoutBot" type="number" min="0" max="10080" value="0" placeholder="如 60"></div>
+                <div class="field"><label class="f">人工会话无响应（分钟）</label><input class="f" id="setTimeoutHuman" type="number" min="0" max="10080" value="0" placeholder="如 120"></div>
+              </div>
+              <div class="row" style="margin-top:14px;gap:10px"><button class="btn sm" id="timeoutSave">保存超时设置</button><button class="btn sm ghost" id="timeoutSweep">立即检查一次</button><span class="hint" id="sweepResult"></span></div>
+            </div>
+          </div>
+          <div class="settings-preview">
+            <div class="panel" style="position:sticky;top:20px">
+              <h3>实时预览</h3>
+              <p class="hint" style="margin:10px 0 18px">此处模拟官网访客看到的客服窗口，修改左侧字段会即时更新。</p>
+              <div class="preview-wrap">
+                <div class="preview-panel">
+                  <div class="pv-head"><div class="pv-avatar" id="pvBrand">界</div><div class="pv-head-txt"><b id="pvTitle">界外出海 · 智能客服</b><small><span class="pv-dot"></span><span id="pvSub">AI 助手在线 · 通常几分钟内回复</span></small></div><button class="pv-x">×</button></div>
+                  <div class="pv-body">
+                    <div class="pv-row"><div class="pv-av">AI</div><div class="pv-msg" id="pvWelcome">您好！我是 AI 客服助手，请问想了解哪一块？</div></div>
+                  </div>
+                  <div class="pv-quick" id="pvQuick"></div>
+                  <div class="pv-foot"><span class="pv-att">📎</span><span class="pv-input">输入您的问题…</span><span class="pv-send" id="pvSend">发送</span></div>
+                </div>
+                <div class="pv-bubble" id="pvBubble"><svg viewBox="0 0 28 28" width="22" height="22"><path d="M14 3.5C7.65 3.5 2.5 8.05 2.5 13.75c0 2.4 1.05 4.56 2.72 6.12-.12 1.9-.95 3.5-2.22 4.63 2.5.15 4.85-.72 6.55-2.2 1.38.62 2.9.95 4.45.95 6.35 0 11.5-4.55 11.5-10.25S20.35 3.5 14 3.5z" fill="#fff"/></svg></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="mask"></div>
+<div class="toast" id="toast"></div>
+
+<!-- 用户编辑模态框 -->
+<div id="userModal" class="modal">
+  <div class="modal-box">
+    <div class="modal-h"><b id="userModalTitle">新建用户</b><button class="modal-x" onclick="closeUserModal()">×</button></div>
+    <div class="modal-b">
+      <div class="field"><label class="f">用户名 <span class="req">*</span></label><input class="f" id="umUsername" placeholder="3-20位小写字母、数字、下划线" maxlength="20"></div>
+      <div class="field"><label class="f">姓名</label><input class="f" id="umName" placeholder="客服姓名，用于回复署名"></div>
+      <div class="field"><label class="f">密码 <span class="req" id="umPwReq">*</span></label><input class="f" id="umPassword" type="password" placeholder="登录密码" autocomplete="new-password"></div>
+      <div class="grid2">
+        <div class="field"><label class="f">角色</label><select class="f" id="umRole"><option value="agent">客服</option><option value="admin">管理员</option></select></div>
+        <div class="field"><label class="f">状态</label><select class="f" id="umStatus"><option value="active">启用</option><option value="disabled">停用</option></select></div>
+      </div>
+      <p class="hint" id="umHint" style="margin:0"></p>
+    </div>
+    <div class="modal-f"><button class="btn ghost" onclick="closeUserModal()">取消</button><button class="btn" id="umSave" onclick="saveUserModal()">保存</button></div>
+  </div>
+</div>
+
+<!-- 话术编辑模态框 -->
+<div id="cannedModal" class="modal">
+  <div class="modal-box">
+    <div class="modal-h"><b id="cannedModalTitle">新建话术</b><button class="modal-x" onclick="closeCannedModal()">×</button></div>
+    <div class="modal-b">
+      <div class="grid2">
+        <div class="field"><label class="f">话术标题 <span class="req">*</span></label><input class="f" id="cannedTitle" placeholder="如：报价说明"></div>
+        <div class="field"><label class="f">分类</label><input class="f" id="cannedCategory" placeholder="通用" value="通用"></div>
+      </div>
+      <div class="field"><label class="f">回复内容 <span class="req">*</span></label><textarea class="f" id="cannedContent" rows="7" placeholder="输入预设回复内容，客服可一键插入会话…" style="min-height:170px;line-height:1.8"></textarea></div>
+    </div>
+    <div class="modal-f"><button class="btn ghost" onclick="closeCannedModal()">取消</button><button class="btn" onclick="saveCannedModal()">保存</button></div>
+  </div>
+</div>
+
+<script>
+var EMBED=/[?&]embed=1/.test(location.search);
+var TOKEN=EMBED?(localStorage.getItem('cms2_token')||''):(sessionStorage.getItem('jw_ai_token')||'');
+var USER=sessionStorage.getItem('jw_ai_user')||'';
+var ROLE=sessionStorage.getItem('jw_ai_role')||'';
+var API_BASE=EMBED?'':location.pathname.replace(/\/index\.html$/,'').replace(/\/$/,'');
+var ASSET_BASE=EMBED?'/ai-cs':API_BASE;
+try{var _qs=new URLSearchParams(location.search);if(_qs.get('needs')==='1')window._pendingNeeds=true;if(_qs.get('chat'))window._pendingChat=_qs.get('chat');}catch(e){}
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+// 会话状态中文映射
+function statusText(s){return {bot:'AI 接待中',needs_human:'待人工',human_active:'人工处理中',closed:'已结束',new:'待跟进',contacted:'已联系'}[s]||s}
+function fmtTime(s){if(!s)return '';var p=function(n){return n<10?'0'+n:''+n};var d;
+  if(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(s)){d=new Date(s.replace(' ','T')+'Z')}
+  else{d=new Date(s)}
+  if(isNaN(d.getTime()))return String(s).slice(5,16);
+  d=new Date(d.getTime()+8*3600*1000);
+  return p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate())+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes())
+}
+// 附件渲染：图片直接显示，其他文件显示下载链接
+function renderAtt(a){if(!a||!a.url)return '';var u=ASSET_BASE+a.url;
+  if(/^image\//.test(a.mime||'')||/\.(png|jpe?g|gif|webp)$/i.test(a.filename||'')){
+    return '<div class="cd-att"><img src="'+esc(u)+'" alt="'+esc(a.filename||'图片')+'" onclick="window.open(this.src)"></div>'
+  }
+  return '<div class="cd-att"><a href="'+esc(u)+'" target="_blank">📎 '+esc(a.filename||'附件')+' ('+Math.round((a.size||0)/1024)+'KB)</a></div>'
+}
+function toast(t){var e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(function(){e.classList.remove('on')},2500)}
+async function api(path,opts){
+  opts=opts||{};var headers=Object.assign({},opts.headers||{});headers['Content-Type']='application/json';
+  if(TOKEN)headers['Authorization']='Bearer '+TOKEN;
+  var url=EMBED?('/api/cs'+path.replace(/^\/api/,'')):(API_BASE+path);
+  var r=await fetch(url,{method:opts.method||'GET',headers:headers,body:opts.body});
+  if(r.status===401){
+    if(EMBED){document.body.innerHTML='<div style="padding:48px 24px;text-align:center;font-family:sans-serif;color:#7a8b97">登录状态已失效，请刷新页面重新登录。</div>';}
+    else {sessionStorage.removeItem('jw_ai_token');showLogin('登录已过期');}
+    return {error:'unauthorized'};
+  }
+  return await r.json();
+}
+function showLogin(msg){if(msg)$('loginTip').textContent=msg;$('login').classList.remove('hide')}
+$('loginBtn').onclick=async function(){
+  try{var r=await fetch(API_BASE+'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('loginUser').value.trim().toLowerCase(),password:$('pw').value})});
+  var d=await r.json();if(d.token){TOKEN=d.token;USER=d.user.name||d.user.username;ROLE=d.user.role;sessionStorage.setItem('jw_ai_token',TOKEN);sessionStorage.setItem('jw_ai_user',USER);sessionStorage.setItem('jw_ai_role',ROLE);enter()}else $('loginTip').textContent=d.error||'登录失败'}
+  catch(e){$('loginTip').textContent='连接失败'}
+};
+$('pw').addEventListener('keydown',function(e){if(e.key==='Enter')$('loginBtn').click()});
+$('logout').onclick=function(){api('/api/admin/logout',{method:'POST',body:'{}'}).finally(function(){sessionStorage.removeItem('jw_ai_token');sessionStorage.removeItem('jw_ai_user');sessionStorage.removeItem('jw_ai_role');TOKEN='';location.reload()})};
+function enter(){if(!TOKEN)return;$('login').classList.add('hide');$('app').style.display='flex';$('who').textContent=(USER||'管理员')+(ROLE==='admin'?' · 管理员':' · 客服');if(ROLE!=='admin'){document.querySelectorAll('.nav a').forEach(function(a){if(a.dataset.view!=='dash'&&a.dataset.view!=='chats')a.style.display='none'})}switchView('dash');startPolling()}
+
+function switchView(v){
+  try{if(window.parent&&window.parent!==window)window.parent.postMessage({type:'cs-view',view:v},'*')}catch(e){}
+  document.querySelectorAll('.nav a').forEach(function(a){a.classList.toggle('on',a.dataset.view===v)});
+  document.querySelectorAll('.view').forEach(function(s){s.classList.toggle('on',s.dataset.v===v)});
+  var titles={dash:'概览',chats:'会话管理',leads:'线索管理',kb:'知识库',articles:'文章',canned:'话术库',email:'邮件通知',widget:'挂件设置',install:'安装代码',users:'用户管理',audit:'审计日志',settings:'系统设置'};
+  if(EMBED)titles.settings='客服设置';
+  $('viewTitle').textContent=titles[v]||'';
+  if(v==='dash')loadDash();if(v==='chats'){loadAssignees();loadChats()}if(v==='leads')loadLeads();if(v==='kb')loadKb();
+  if(v==='articles')loadArticles();if(v==='canned')loadCanned();if(v==='audit')loadAudit();if(v==='email')loadMail();if(v==='widget')loadWidget();if(v==='install')loadInstall();if(v==='users')loadUsers();if(v==='settings')loadSysInfo();
+}
+window.addEventListener('message',function(ev){
+  if(ev.origin!==location.origin)return;
+  var d=ev.data||{};
+  if(d.type==='cms-cs-view'&&d.view){switchView(d.view)}
+  else if(d.type==='cms-cs-needs'){window._pendingNeeds=true;switchView(d.view||'chats')}
+  else if(d.type==='cms-cs-chat'&&d.chat){window._pendingChat=d.chat;switchView('chats')}
+});
+document.querySelectorAll('.nav a').forEach(function(a){a.onclick=function(e){e.preventDefault();switchView(a.dataset.view)}});
+document.querySelectorAll('[data-goto]').forEach(function(b){b.onclick=function(){switchView(b.dataset.goto)}});
+
+/* 仪表盘 */
+function loadDash(){
+  api('/api/admin/stats').then(function(d){
+    $('sConv').textContent=d.conversations;$('sMsg').textContent=d.messages;$('sKb').textContent=d.kb;$('sHuman').textContent=d.needsHuman;
+    var badge=$('chatBadge');if(d.needsHuman>0){badge.textContent=d.needsHuman;badge.style.display='inline-block'}else badge.style.display='none';
+  });
+  api('/api/admin/conversations').then(function(d){
+    var items=d.items.slice(0,8);
+    $('recent').innerHTML=items.length?('<table><thead><tr><th>会话</th><th>状态</th><th>最后消息</th><th>最新受理者</th><th>时间</th></tr></thead><tbody>'+items.map(function(c){
+      return '<tr><td>'+esc(c.id.slice(0,12))+'</td><td><span class="tag '+(c.status==='human_active'?'contacted':'new')+'">'+statusText(c.status)+'</span></td><td>'+esc((c.last_msg||'').slice(0,40))+'</td><td>'+(c.assignee?'<span class="tag contacted">'+esc(c.assignee)+'</span>':'<span class="hint">—</span>')+'</td><td>'+esc((c.updated_at?fmtTime(c.updated_at):''))+'</td></tr>'
+    }).join('')+'</tbody></table>'):'<div class="empty">暂无会话</div>';
+  });
+}
+
+/* 会话 */
+var curChat='',lastChatCount=0,chatSig='',_chatSeq=0;
+function loadChats(){
+  api('/api/admin/conversations').then(function(d){
+    var pc=window._pendingChat||'',pn=!!window._pendingNeeds;
+    if(pc||pn){
+      window._pendingChat='';window._pendingNeeds=false;
+      var pt=pc?(d.items||[]).find(function(c){return c.id===pc}):(d.items||[]).find(function(c){return c.status==='needs_human'});
+      if(pt){openChat(pt.id)}
+      else if(pn){toast('当前没有待人工处理的会话')}
+    }
+    var q=($('chatSearch').value||'').trim().toLowerCase();
+    var st=$('chatStatus').value;
+    var as=$('chatAssignee').value;
+    var mine=window._onlyMine?USER:'';
+    var sig=d.items.map(function(c){return c.id+c.status+(c.last_msg||'')+(c.assignee||'')}).join('|')+'|q='+q+'|st='+st+'|as='+as+'|mine='+mine;
+    if(sig===chatSig)return;chatSig=sig;
+    var items=d.items.filter(function(c){
+      if(st && c.status!==st) return false;
+      if(as && c.assignee!==as) return false;
+      if(mine && c.assignee!==mine) return false;
+      if(q){ var hay=(c.id+' '+(c.last_msg||'')+' '+c.status+' '+(c.assignee||'')).toLowerCase(); if(hay.indexOf(q)<0) return false; }
+      return true;
+    });
+    var filtered=q||st||as||mine;
+    window._convs=d.items; // 供 openChat 读取标签/优先级
+    $('chatCount').textContent='共 '+items.length+' 个会话'+(filtered?'（已筛选）':'');
+    $('chatList').innerHTML=items.length?items.map(function(c){
+      var need=c.status==='needs_human';
+      var hi=c.priority==='high'?'<span class="tag" style="background:#ffe0e0;color:#b91c1c">高</span> ':(c.priority==='low'?'':'');
+      return '<div class="chat-item '+(c.id===curChat?'on':'')+'" data-cid="'+esc(c.id)+'" style="'+(need?'border-left:3px solid var(--warn);background:#fff9f0':'')+'" onclick="openChat(\''+c.id+'\')">'
+        +'<div class="ci-top"><span>'+hi+esc(c.id.slice(0,12))+'</span><span class="tag '+(c.status==='human_active'?'contacted':need?'new':'')+'">'+statusText(c.status)+'</span></div>'
+        +'<div class="ci-sub">'+esc((c.last_msg||'').slice(0,42))+'</div><div class="ci-time">'+(c.close_reason?'<span style="color:var(--muted)">已结束: '+esc(c.close_reason)+'</span> · ':'')+(c.assignee?'受理: '+esc(c.assignee)+' · ':'')+(c.updated_at?fmtTime(c.updated_at):'')+'</div></div>'
+    }).join(''):'<div class="empty">'+(mine?'您还没有受理过会话（回复客户后这里会显示）':filtered?'没有匹配的会话':'暂无会话')+'</div>';
+  });
+}
+$('chatSearch').addEventListener('input',function(){chatSig='';loadChats()});
+$('chatStatus').addEventListener('change',function(){chatSig='';loadChats()});
+$('chatAssignee').addEventListener('change',function(){chatSig='';loadChats()});
+window._onlyMine=false;
+$('onlyMine').onclick=function(){window._onlyMine=!window._onlyMine;this.classList.toggle('amber',window._onlyMine);if(window._onlyMine)$('chatAssignee').value='';chatSig='';loadChats()};
+// 加载受理人下拉（从用户表 + 已有受理记录）
+function loadAssignees(){
+  api('/api/admin/users').then(function(d){
+    var names={};
+    (d.items||[]).forEach(function(u){names[u.name||u.username]=1});
+    api('/api/admin/conversations').then(function(c){
+      (c.items||[]).forEach(function(x){if(x.assignee)names[x.assignee]=1});
+      var sel=$('chatAssignee');var cur=sel.value;
+      sel.innerHTML='<option value="">全部受理人</option>'+Object.keys(names).sort().map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>'}).join('');
+      sel.value=cur;
+    });
+  });
+}
+function gotoNeedHuman(e){
+  e.stopPropagation();
+  switchView('chats');
+  setTimeout(function(){
+    api('/api/admin/conversations').then(function(d){
+      var need=(d.items||[]).find(function(c){return c.status==='needs_human'});
+      if(need){openChat(need.id);toast('已定位到待人工会话 '+need.id.slice(0,12))}
+      else toast('没有待人工会话');
+    });
+  },300);
+}
+function openChat(id,silent){
+  if(!silent){
+    _chatSeq++;curChat=id;
+    var els=document.querySelectorAll('#chatList .chat-item');
+    for(var k=0;k<els.length;k++){els[k].classList.toggle('on',els[k].getAttribute('data-cid')===id)}
+  }
+  var mySeq=_chatSeq;
+  api('/api/admin/conversations/'+id+'/messages').then(function(d){
+    if(mySeq!==_chatSeq)return;
+    if(silent&&d.items.length===lastChatCount&&curChat===id)return;
+    var isNew=silent&&d.items.length>lastChatCount;lastChatCount=d.items.length;curChat=id;
+    var lastAssignee=(d.items||[]).slice().reverse().find(function(m){return m.role==='agent'&&m.reply_by});
+    var assignee=lastAssignee?lastAssignee.reply_by:'—';
+    var conv=(window._convs||[]).find(function(c){return c.id===id})||{};
+    var tags=conv.tags||'',priority=conv.priority||'normal';
+    var tagHtml=tags?tags.split(',').filter(Boolean).map(function(t){return '<span class="tag contacted">'+esc(t)+'</span>'}).join(' '):'<span class="hint">无标签</span>';
+    $('chatDetail').innerHTML='<div class="cd-h"><div><b>会话 '+esc(id.slice(0,12))+(isNew?' · 新消息':'')+'</b><div class="hint" style="margin-top:3px">当前登录: '+esc(USER||'管理员')+' &nbsp;·&nbsp; 最新受理: <span class="tag contacted">'+esc(assignee)+'</span></div>'
+      +'<div class="cd-meta"><span class="hint">优先级:</span><select class="f" id="cdPriority" onchange="saveConvMeta()"><option value="low"'+(priority==='low'?' selected':'')+'>低</option><option value="normal"'+(priority==='normal'?' selected':'')+'>中</option><option value="high"'+(priority==='high'?' selected':'')+'>高</option></select><span class="hint">标签:</span><input class="f" id="cdTags" value="'+esc(tags)+'" placeholder="逗号分隔" style="width:150px" onchange="saveConvMeta()"><button class="btn sm ghost" onclick="saveConvMeta()">保存</button></div>'
+      +'<div style="margin-top:5px">'+tagHtml+'</div></div><button class="btn sm ghost" onclick="closeChat()">结束人工</button></div>'
+      +'<div class="cd-b" id="cdBody">'+d.items.map(function(m){
+        var who=m.role==='bot'?'AI 助手':m.role==='agent'?'人工客服':m.role==='note'?'🔒 内部备注':'访客';
+        var suffix=(m.role==='agent'&&m.reply_by)?' · '+esc(m.reply_by):'';
+        return '<div class="cd-msg '+(m.role==='note'?'note':m.role)+'"><div><div class="who">'+who+suffix+' · '+(m.at?fmtTime(m.at):'')+'</div>'+(m.content&&m.content!='[图片]'&&m.content!='[附件]'&&m.content!='[图片/附件]'?'<div class="bubble">'+esc(m.content)+'</div>':'')+renderAtt(m.attachment)+'</div></div>'
+      }).join('')+'</div><div class="cd-f"><label class="att-btn" data-tip="发送图片或文件给客户（最大 5MB）">📎 附件<input type="file" id="replyFile" onchange="sendAttachment(this)"></label><button class="btn sm ghost" id="cannedBtn" onclick="toggleCanned(event)">话术 ▾</button><button class="btn sm ghost" id="noteModeBtn" onclick="toggleNoteMode()">内部备注</button><button class="btn sm ghost emoji-btn-f" id="replyEmojiBtn" title="插入表情" onclick="toggleReplyEmoji(event)">😊</button><div id="replyEmojiPanel" class="emoji-panel"></div><div id="cannedPicker" style="display:none;position:absolute;bottom:60px;left:16px;z-index:10;width:340px;max-height:300px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.16);padding:8px"></div><input class="f" id="replyText" placeholder="以人工客服身份回复…（Enter 发送，可点 😊 插入表情）" style="flex:1" onkeydown="if(event.key==&quot;Enter&quot;){event.preventDefault();sendReply()}"><button class="btn" id="sendBtn" onclick="sendReply()">发送</button></div>';
+    var body=$('cdBody');if(body)body.scrollTop=body.scrollHeight;if(isNew)toast('收到新消息');
+  });
+}
+function saveConvMeta(){if(!curChat)return;var priority=$('cdPriority').value,tags=$('cdTags').value;api('/api/admin/conversations/'+curChat+'/meta',{method:'PUT',body:JSON.stringify({priority:priority,tags:tags})}).then(function(){toast('已保存');loadChats()})}
+var noteMode=false;
+function toggleNoteMode(){noteMode=!noteMode;var b=$('noteModeBtn'),s=$('sendBtn'),i=$('replyText');b.classList.toggle('note-mode',noteMode);s.textContent=noteMode?'存为备注':'发送';i.placeholder=noteMode?'输入内部备注（客户看不到）…':'以人工客服身份回复…（Enter 发送）'}
+function toggleCanned(e){e.stopPropagation();var p=$('cannedPicker');if(p.style.display!=='none'){p.style.display='none';return}api('/api/admin/canned').then(function(d){var items=d.items||[];p.innerHTML=items.length?items.map(function(c){return '<div style="padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:6px" onclick="insertCanned(\''+c.id+'\')"><b style="font-size:14.5px">'+esc(c.title)+'</b> <span class="tag">'+esc(c.category||'通用')+'</span><div class="hint" style="font-size:12px;margin-top:3px">'+esc((c.content||'').slice(0,60))+'</div></div>'}).join(''):'<div class="empty" style="padding:20px">暂无话术</div>';p.style.display='block'})}
+window._cannedItems=[];
+function insertCanned(id){api('/api/admin/canned').then(function(d){window._cannedItems=d.items||[];var c=window._cannedItems.find(function(x){return x.id===id});if(!c)return;var i=$('replyText');i.value=i.value?(i.value+'\n'+c.content):c.content;i.focus();$('cannedPicker').style.display='none'})}
+document.addEventListener('click',function(e){var p=$('cannedPicker');if(p&&p.style.display!=='none'&&!p.contains(e.target)&&e.target.id!=='cannedBtn')p.style.display='none'});
+var REPLY_EMOJIS=['😀','😃','😄','😁','😆','😅','😂','🤣','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😋','😜','🤪','😝','🤗','🤔','🤨','😐','😑','😶','🙄','😏','😴','😌','🥳','😎','🤝','👍','👎','👏','🙌','🙏','💪','👌','✌️','🤞','👀','❤️','🧡','💛','💚','💙','💜','🔥','✨','🎉','💡','✅','❓','❗','💯','🌏','📦','🚢','📊','📝','💼','📧','☎️','⏰','🌟','😢','😭','😤','😡','🤯','😱'];
+function toggleReplyEmoji(e){ if(e) e.stopPropagation(); var p=$('replyEmojiPanel'); if(!p) return; if(p.style.display==='grid'){p.style.display='none';return;} p.innerHTML=REPLY_EMOJIS.map(function(em){return '<button type="button" onclick="insertReplyEmoji(this.textContent)">'+em+'</button>';}).join(''); p.style.display='grid'; }
+function insertReplyEmoji(em){ var i=$('replyText'); if(!i) return; var pos=i.selectionStart!=null?i.selectionStart:i.value.length; i.value=i.value.slice(0,pos)+em+i.value.slice(pos); i.focus(); try{i.setSelectionRange(pos+em.length,pos+em.length);}catch(e){} var p=$('replyEmojiPanel'); if(p) p.style.display='none'; }
+document.addEventListener('click',function(e){ var p=$('replyEmojiPanel'); if(p&&p.style.display!=='none'&&!p.contains(e.target)&&e.target.id!=='replyEmojiBtn') p.style.display='none'; });
+function closeChat(){if(!curChat)return;api('/api/admin/conversations/'+curChat+'/close',{method:'POST',body:'{}'}).then(function(){toast('会话已结束');loadChats();loadDash()})}
+function sendReply(){var t=$('replyText').value.trim();if(!t||!curChat)return;if(noteMode){api('/api/admin/conversations/'+curChat+'/note',{method:'POST',body:JSON.stringify({content:t})}).then(function(){var i=$('replyText');if(i)i.value='';toast('内部备注已保存（客户不可见）');openChat(curChat)})}else{api('/api/admin/conversations/'+curChat+'/reply',{method:'POST',body:JSON.stringify({message:t})}).then(function(){$('replyText').value='';toast('已回复');openChat(curChat);loadChats()})}}
+// 后台发附件：文件→base64→上传→带附件回复
+function sendAttachment(input){
+  var file=input.files&&input.files[0];if(!file||!curChat)return;
+  if(file.size>5*1024*1024){toast('文件不能超过 5MB');input.value='';return}
+  var reader=new FileReader();
+  reader.onload=function(){
+    api('/api/upload',{method:'POST',body:JSON.stringify({data:reader.result,filename:file.name,mime:file.type})}).then(function(u){
+      if(u.error){toast(u.error);return}
+      return api('/api/admin/conversations/'+curChat+'/reply',{method:'POST',body:JSON.stringify({message:'',attachment:u})});
+    }).then(function(r){if(r&&r.ok){toast('附件已发送');openChat(curChat);loadChats()}});
+  };
+  reader.readAsDataURL(file);input.value='';
+}
+$('chatRefresh').onclick=function(){loadChats();if(curChat)openChat(curChat);toast('已刷新')};
+
+/* 线索 */
+var leadDraft=[];
+function loadLeads(){
+  var q=$('leadQ').value.trim();
+  // 统计：取全部线索（不受搜索影响）
+  api('/api/admin/leads?q=').then(function(d){
+    var all=d.items||[];
+    $('lsTotal').textContent=all.length;
+    $('lsNew').textContent=all.filter(function(x){return x.status==='new'}).length;
+    $('lsContacted').textContent=all.filter(function(x){return x.status==='contacted'}).length;
+    $('lsConv').textContent=all.filter(function(x){return x.source&&x.source.indexOf('conv')>=0}).length;
+  });
+  api('/api/admin/leads?q='+encodeURIComponent(q)).then(function(d){
+    var items=d.items||[];
+    $('leadTable').innerHTML=items.length?('<table><thead><tr><th>产品</th><th>目标市场</th><th>邮箱</th><th>状态</th><th>时间</th><th></th></tr></thead><tbody>'+items.map(function(l,i){
+      return '<tr><td>'+esc(l.product||l.name||'')+'</td><td>'+esc(l.market||'')+'</td><td>'+esc(l.email||'')+'</td><td><span class="tag '+l.status+'">'+statusText(l.status)+'</span></td><td>'+(l.created_at?fmtTime(l.created_at):'')+'</td><td><button class="btn sm ghost" onclick="editLead('+i+')">编辑</button> <button class="btn sm ghost danger" onclick="delLead(\''+l.id+'\')">删</button></td></tr>'
+    }).join('')+'</tbody></table>'):'<div class="empty">暂无线索</div>';
+    window._leads=items;
+  });
+}
+function editLead(i){var l=window._leads[i];var product=prompt('产品',l.product||'');if(product===null)return;var market=prompt('目标市场',l.market||'');var email=prompt('邮箱',l.email||'');var status=prompt('状态(new/contacted/closed)',l.status||'new');api('/api/admin/leads/'+l.id,{method:'PUT',body:JSON.stringify({product:product,market:market||'',email:email||'',status:status||'new',name:l.name||'',note:l.note||''})}).then(function(){toast('已更新');loadLeads()})}
+function delLead(id){api('/api/admin/leads/'+id,{method:'DELETE'}).then(function(){toast('已删除');loadLeads()})}
+$('leadQ').addEventListener('input',function(){clearTimeout(window._lt);window._lt=setTimeout(loadLeads,300)});
+$('leadNew').onclick=function(){var p=prompt('产品');if(!p)return;var m=prompt('目标市场')||'';var e=prompt('邮箱')||'';api('/api/admin/leads',{method:'POST',body:JSON.stringify({product:p,market:m,email:e})}).then(function(){toast('已添加');loadLeads()})};
+$('leadCsv').onclick=function(){var rows=window._leads||[];var csv='产品,市场,邮箱,状态,时间\n'+rows.map(function(l){return [l.product,l.market,l.email,l.status,l.created_at].map(function(x){return '"'+String(x||'').replace(/"/g,'""')+'"'}).join(',')}).join('\n');var blob=new Blob(['\ufeff'+csv],{type:'text/csv'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='leads.csv';a.click();toast('已导出')};
+
+/* 知识库 */
+var kbDraft=[];
+function loadKb(){api('/api/admin/kb').then(function(d){kbDraft=d.items.map(function(k){return {id:k.id,question:k.question,answer:k.answer,source:k.source}});renderKb()})}
+function kbSourceLabel(src){var x=String(src||'');if(x==='cms_faq')return ['官网 FAQ','faq'];if(!x||x==='manual')return ['手动','manual'];if(x==='seed'||x.indexOf('seed-')===0)return ['内置','seed'];if(x.indexOf('cms-article:')===0)return ['官网文章','article'];return [x,''];}
+function renderKb(){
+  $('kbList').innerHTML=kbDraft.map(function(k,i){
+    var src=kbSourceLabel(k.source||'');
+    return '<div class="kb-row"><input class="f" value="'+esc(k.question||'')+'" placeholder="问题/触发词" oninput="kbDraft['+i+'].question=this.value">'
+      +'<textarea class="f" placeholder="回答内容" oninput="kbDraft['+i+'].answer=this.value">'+esc(k.answer||'')+'</textarea>'
+      +'<span class="kb-src '+src[1]+'" title="'+esc(k.source||'')+'">'+esc(src[0])+'</span>'
+      +'<button class="btn sm ghost danger" title="删除" onclick="kbDraft.splice('+i+',1);renderKb()">×</button></div>';
+  }).join('');
+}
+$('kbAdd').onclick=function(){kbDraft.push({id:'new-'+Date.now(),question:'',answer:'',source:'manual'});renderKb()};
+$('kbSave').onclick=async function(){var r=await api('/api/admin/kb/bulk',{method:'POST',body:JSON.stringify({items:kbDraft})});toast(r.ok?('已保存 '+kbDraft.length+' 条'):'保存失败');loadKb()};
+$('kbSync').onclick=async function(){var r=await api('/api/admin/sync-articles',{method:'POST',body:'{}'});toast('同步完成：新增 '+(r.added||0)+' 条');loadKb()};
+
+/* 文章 */
+function loadArticles(){
+  api('/api/admin/kb').then(function(d){
+    var arts=d.items.filter(function(k){return k.source&&k.source.indexOf('cms-article:')===0});
+    $('artList').innerHTML=arts.length?('<table><thead><tr><th>文章标题</th><th>摘要</th><th>来源</th></tr></thead><tbody>'+arts.map(function(a){
+      return '<tr><td>'+esc(a.question)+'</td><td>'+esc((a.answer||'').slice(0,80))+'</td><td>'+esc(a.source)+'</td></tr>'
+    }).join('')+'</tbody></table>'):'<div class="empty">暂无文章，点上方按钮同步</div>';
+  });
+}
+$('artSync').onclick=async function(){
+  var r=await api('/api/admin/sync-articles',{method:'POST',body:'{}'});
+  $('syncResult').innerHTML=r.ok?('同步完成：共 '+r.total+' 篇，新增 '+r.added+'，更新 '+r.updated+'，移除 '+r.removed):('失败：'+r.error);
+  toast('同步完成');loadArticles();
+};
+
+/* 邮件 */
+/* 话术库 */
+function loadCanned(){
+  api('/api/admin/canned').then(function(d){
+    var q=($('cannedQ').value||'').trim().toLowerCase();
+    var items=(d.items||[]).filter(function(x){return !q||[x.title,x.category,x.content].join(' ').toLowerCase().indexOf(q)>=0});
+    $('cannedList').innerHTML=items.length?('<table><thead><tr><th>标题</th><th>分类</th><th>内容预览</th><th></th></tr></thead><tbody>'+items.map(function(c){
+      return '<tr><td><b>'+esc(c.title)+'</b></td><td><span class="tag">'+esc(c.category||'通用')+'</span></td><td>'+esc((c.content||'').slice(0,50))+'</td>'
+        +'<td><button class="btn sm ghost" onclick="openCannedModal(\''+c.id+'\')">编辑</button> <button class="btn sm ghost danger" onclick="delCanned(\''+c.id+'\')">删</button></td></tr>'
+    }).join('')+'</tbody></table>'):'<div class="empty">暂无话术，点右上角新建</div>';
+  });
+}
+function openCannedModal(id){
+  editingCannedId=id||'';
+  $('cannedModalTitle').textContent=id?'编辑话术':'新建话术';
+  if(id){api('/api/admin/canned').then(function(d){var c=(d.items||[]).find(function(x){return x.id===id});if(!c)return;$('cannedTitle').value=c.title||'';$('cannedCategory').value=c.category||'通用';$('cannedContent').value=c.content||''})}
+  else{$('cannedTitle').value='';$('cannedCategory').value='通用';$('cannedContent').value=''}
+  $('cannedModal').classList.add('on');
+  setTimeout(function(){$('cannedTitle').focus()},50);
+}
+function closeCannedModal(){$('cannedModal').classList.remove('on')}
+function saveCannedModal(){
+  var title=$('cannedTitle').value.trim(),content=$('cannedContent').value,category=$('cannedCategory').value.trim()||'通用';
+  if(!title||!content){toast('标题和内容必填');return}
+  var body={title:title,content:content,category:category};
+  var url=editingCannedId?'/api/admin/canned/'+editingCannedId:'/api/admin/canned';
+  api(url,{method:editingCannedId?'PUT':'POST',body:JSON.stringify(body)}).then(function(r){if(r.error){toast(r.error);return}closeCannedModal();toast('已保存');loadCanned()});
+}
+function delCanned(id){if(!confirm('删除这条话术？'))return;api('/api/admin/canned/'+id,{method:'DELETE'}).then(function(){toast('已删除');loadCanned()})}
+$('cannedNew').onclick=function(){openCannedModal(null)};
+$('cannedQ').addEventListener('input',function(){loadCanned()});
+$('cannedModal').addEventListener('click',function(e){if(e.target===this)closeCannedModal()});
+
+/* 审计日志 */
+function loadAudit(){
+  var f=$('auditFilter').value;
+  api('/api/admin/audit?limit=200'+(f?'&action='+encodeURIComponent(f):'')).then(function(d){
+    var items=d.items||[];
+    $('auditList').innerHTML=items.length?('<table><thead><tr><th>时间</th><th>操作人</th><th>操作</th><th>详情</th><th>IP</th></tr></thead><tbody>'+items.map(function(a){
+      return '<tr><td>'+fmtTime(a.at)+'</td><td>'+esc(a.user_name||a.user||'—')+'</td><td><span class="tag">'+esc(a.action||'')+'</span></td><td>'+esc(a.detail||'')+'</td><td>'+esc(a.ip||'')+'</td></tr>'
+    }).join('')+'</tbody></table>'):'<div class="empty">暂无日志</div>';
+  });
+}
+$('auditFilter').addEventListener('change',loadAudit);
+
+function loadMail(){api('/api/admin/settings').then(function(r){var s=r.settings||{};var mail=s.mail||{};
+  $('mailTo').value=mail.to||'';$('mailFrom').value=mail.from||'界外智能客服';$('mailEnabled').checked=!!mail.enabled;
+  var banner=$('mailStatus');
+  if(mail.enabled && mail.to){banner.className='status-banner warn';banner.innerHTML='⚠️ 已启用并填写收件邮箱，但服务器尚未配置 <code>resendApiKey</code>，当前只保存设置、不会真正发送。配置密钥并重启后即可生效。';}
+  else if(mail.enabled){banner.className='status-banner warn';banner.innerHTML='⚠️ 已启用但未填写收件邮箱，请填写后保存。';}
+  else{banner.className='status-banner ok';banner.innerHTML='ℹ️ 邮件通知未启用。客户转人工或留资时不会发邮件。';}
+  $('mailTip').textContent='邮件通过 Resend 发送，密钥在服务器 config.json 配置，改后需重启服务。';
+})}
+$('mailSave').onclick=async function(){var r=await api('/api/admin/settings',{method:'PUT',body:JSON.stringify({settings:{mail:{to:$('mailTo').value,from:$('mailFrom').value,enabled:$('mailEnabled').checked}}})});toast(r.ok?'已保存':'保存失败');loadMail()};
+
+/* 挂件设置 */
+function loadWidget(){api('/api/admin/settings').then(function(r){var w=(r.settings||{}).widget||{};
+  $('wTitle').value=w.title||'';$('wSub').value=w.subtitle||'';$('wEmail').value=w.email||'';$('wBrand').value=w.brand||'';
+})}
+$('wSave').onclick=async function(){var w={title:$('wTitle').value,subtitle:$('wSub').value,email:$('wEmail').value,brand:$('wBrand').value};
+  var r=await api('/api/admin/settings',{method:'PUT',body:JSON.stringify({settings:{widget:w},widget:w})});toast(r.ok?'已保存':'保存失败')};
+
+/* 安装代码 */
+function loadInstall(){
+  var base=EMBED?'https://onda.nbshunyikeji.com/ai-cs':(location.origin+API_BASE);
+  $('snippet').textContent='<!-- 界外智能客服 -->\n<scr'+'ipt src="'+base+'/cs-widget.js"></scr'+'ipt>';
+}
+$('copySnippet').onclick=function(){var t=$('snippet').textContent;if(navigator.clipboard)navigator.clipboard.writeText(t);toast('已复制')};
+
+/* 系统设置 */
+/* 用户管理 */
+function loadUsers(){
+  api('/api/admin/users').then(function(d){
+    var items=d.items||[];
+    $('usTotal').textContent=items.length;
+    $('usAdmin').textContent=items.filter(function(u){return u.role==='admin'}).length;
+    $('usAgent').textContent=items.filter(function(u){return u.role==='agent'}).length;
+    $('usActive').textContent=items.filter(function(u){return u.status==='active'}).length;
+    $('userTable').innerHTML='<table><thead><tr><th>用户名</th><th>姓名</th><th>角色</th><th>状态</th><th>最近登录</th><th></th></tr></thead><tbody>'+items.map(function(u){
+      return '<tr><td>'+esc(u.username)+'</td><td>'+esc(u.name||'—')+'</td><td><span class="tag '+(u.role==='admin'?'contacted':'')+'">'+(u.role==='admin'?'管理员':'客服')+'</span></td>'
+        +'<td><span class="tag '+(u.status==='active'?'published':'draft')+'">'+(u.status==='active'?'启用':'停用')+'</span></td>'
+        +'<td>'+(u.last_login_at?fmtTime(u.last_login_at):'从未登录')+'</td>'
+        +'<td><button class="btn sm ghost" onclick="editUser(\''+u.id+'\')">编辑</button> '+(u.username==='admin'?'':'<button class="btn sm ghost danger" onclick="delUser(\''+u.id+'\')">删除</button>')+'</td></tr>'
+    }).join('')+'</tbody></table>';
+  });
+  api('/api/admin/login-logs').then(function(d){
+    var items=d.items||[];
+    $('loginLogs').innerHTML=items.length?('<table><thead><tr><th>时间</th><th>用户名</th><th>姓名</th><th>结果</th><th>IP</th></tr></thead><tbody>'+items.slice(0,20).map(function(l){
+      return '<tr><td>'+fmtTime(l.at)+'</td><td>'+esc(l.username)+'</td><td>'+esc(l.user_name||'—')+'</td><td><span class="tag '+(l.ok?'published':'draft')+'">'+(l.ok?'成功':'失败')+'</span></td><td>'+esc(l.ip||'')+'</td></tr>'
+    }).join('')+'</tbody></table>'):'<div class="empty">暂无登录记录</div>';
+  });
+}
+var editingUserId='';var editingCannedId='';
+function openUserModal(u){
+  editingUserId=u?u.id:'';
+  $('userModalTitle').textContent=u?'编辑用户':'新建用户';
+  $('umUsername').value=u?u.username:'';
+  $('umName').value=u?(u.name||''):'';
+  $('umPassword').value='';
+  $('umRole').value=u?u.role:'agent';
+  $('umStatus').value=u?u.status:'active';
+  $('umPwReq').style.display=u?'none':'inline';
+  $('umHint').textContent=u?'密码留空表示不修改；停用后该账号全部登录态立即失效。':'创建后客服可用此账号密码登录，回复自动署名。';
+  $('umUsername').disabled=!!u;
+  $('userModal').classList.add('on');
+  setTimeout(function(){(u?$('umName'):$('umUsername')).focus()},50);
+}
+function closeUserModal(){$('userModal').classList.remove('on')}
+function saveUserModal(){
+  var username=$('umUsername').value.trim().toLowerCase();
+  var name=$('umName').value.trim();
+  var pw=$('umPassword').value;
+  var role=$('umRole').value, status=$('umStatus').value;
+  $('umSave').disabled=true;
+  var body;
+  if(editingUserId){
+    body={name:name,role:role,status:status};if(pw)body.password=pw;
+    api('/api/admin/users/'+editingUserId,{method:'PUT',body:JSON.stringify(body)}).then(function(r){
+      $('umSave').disabled=false;
+      if(r.error){toast(r.error);return}
+      closeUserModal();toast('已更新');loadUsers();
+    });
+  }else{
+    if(!username||!pw){toast('用户名和密码必填');$('umSave').disabled=false;return}
+    api('/api/admin/users',{method:'POST',body:JSON.stringify({username:username,password:pw,name:name,role:role})}).then(function(r){
+      $('umSave').disabled=false;
+      if(r.error){toast(r.error);return}
+      closeUserModal();toast('已创建');loadUsers();
+    });
+  }
+}
+function editUser(id){api('/api/admin/users').then(function(d){var u=(d.items||[]).find(function(x){return x.id===id});if(u)openUserModal(u)})}
+function delUser(id){if(!confirm('确定删除该用户？'))return;api('/api/admin/users/'+id,{method:'DELETE'}).then(function(r){if(r.error){toast(r.error);return}toast('已删除');loadUsers()})}
+$('userNew').onclick=function(){openUserModal(null)};
+$('userModal').addEventListener('click',function(e){if(e.target===this)closeUserModal()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeUserModal()});
+
+var COLOR_PRESETS=['#153e5c','#1f3a4d','#2c3e50','#0f4c5c','#4a3b6b','#5c3d2e','#2d4a3e','#3f3f5c'];
+function loadSysInfo(){
+  api('/api/config').then(function(d){
+    var w=d.widget||{};
+    $('setSiteName').value=d.siteName||'';$('setEmail').value=d.email||'';
+    $('setWTitle').value=w.title||'';$('setWSub').value=w.subtitle||'';
+    $('setWBrand').value=w.brand||'';$('setWPosition').value=w.position||'right';
+    $('setWWelcome').value=w.welcome||'';$('setWColor').value=w.color||'#153e5c';
+    $('setWQuick').value=(w.quick||[]).join('\n');
+    renderPresets();updateWelcomeCount();updatePreview();
+  });
+  api('/api/admin/settings').then(function(s){
+    var t=(s.settings||{}).session_timeout||{};
+    $('setTimeoutBot').value=t.bot||0;$('setTimeoutHuman').value=t.human||0;
+  });
+}
+function renderPresets(){
+  $('colorPresets').innerHTML=COLOR_PRESETS.map(function(c){return '<button type="button" onclick="document.getElementById(\'setWColor\').value=\''+c+'\';document.getElementById(\'setWColor\').dispatchEvent(new Event(\'input\'))" style="width:30px;height:30px;border-radius:50%;border:2px solid '+(c===$('setWColor').value?'#fff':'transparent')+';outline:1px solid var(--line);background:'+c+';cursor:pointer" title="'+c+'"></button>'}).join('');
+}
+function updateWelcomeCount(){$('welcomeCount').textContent=$('setWWelcome').value.length+' 字'}
+// 实时预览：把左侧字段同步到右侧预览
+function updatePreview(){
+  var c=$('setWColor').value||'#153e5c';
+  var soft=(function(){var n=parseInt(c.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;var m=function(x){return Math.round(x+(255-x)*.88)};return '#'+((1<<24)+(m(r)<<16)+(m(g)<<8)+m(b)).toString(16).slice(1)})();
+  var pv=document.querySelector('.settings-preview')||document;
+  pv.style.setProperty('--pv-color',c);pv.style.setProperty('--pv-soft',soft);
+  $('pvBrand').textContent=$('setWBrand').value||'界';
+  $('pvTitle').textContent=$('setWTitle').value||'客服中心';
+  $('pvSub').textContent=$('setWSub').value||'AI 助手在线';
+  $('pvWelcome').textContent=$('setWWelcome').value||'您好！我是 AI 客服助手，请问想了解哪一块？';
+  $('pvSend').style.background=c;
+  var quick=($('setWQuick').value||'').split('\n').map(function(s){return s.trim()}).filter(Boolean).slice(0,4);
+  $('pvQuick').innerHTML=quick.map(function(q){return '<span>'+esc(q)+'</span>'}).join('');
+}
+['setWTitle','setWSub','setWBrand','setWWelcome','setWQuick','setWColor'].forEach(function(id){$(id).addEventListener('input',function(){updateWelcomeCount();updatePreview()})});
+$('setWColor').addEventListener('input',renderPresets);
+$('settingsSave').onclick=async function(){
+  var widget={title:$('setWTitle').value,subtitle:$('setWSub').value,brand:$('setWBrand').value,position:$('setWPosition').value,welcome:$('setWWelcome').value,color:$('setWColor').value,quick:($('setWQuick').value||'').split('\n').map(function(s){return s.trim()}).filter(Boolean)};
+  var siteName=$('setSiteName').value, email=$('setEmail').value;
+  var r=await api('/api/admin/settings',{method:'PUT',body:JSON.stringify({settings:{widget:widget,site:{name:siteName,email:email}},widget:widget})});
+  toast(r.ok?'设置已保存，访客刷新页面后生效':'保存失败');
+};
+$('timeoutSave').onclick=async function(){
+  var t={bot:Math.max(0,Number($('setTimeoutBot').value)||0),human:Math.max(0,Number($('setTimeoutHuman').value)||0)};
+  var r=await api('/api/admin/settings',{method:'PUT',body:JSON.stringify({settings:{session_timeout:t}})});
+  toast(r.ok?'超时设置已保存':'保存失败');
+};
+$('timeoutSweep').onclick=async function(){
+  var r=await api('/api/admin/sweep-idle',{method:'POST',body:'{}'});
+  $('sweepResult').textContent='已检查，自动关闭 '+r.closed+' 个会话';
+  toast('检查完成');loadChats();
+};
+
+/* 轮询 */
+function startPolling(){setInterval(function(){if(document.documentElement.clientWidth===0)return;var on=document.querySelector('.nav a.on');if(!on)return;var v=on.dataset.view;
+  if(v==='dash')loadDash();if(v==='chats'){loadChats();if(curChat)openChat(curChat,true)}
+},2500)}
+
+if(EMBED){
+  if(!TOKEN){document.getElementById('login').style.display='flex'}
+  else {
+    var cached=null;try{cached=JSON.parse(localStorage.getItem('cms2_me')||'null')}catch(e){}
+    if(cached&&cached.username){USER=cached.display_name||cached.username;ROLE=cached.role||'agent';}
+    function bootEmbed(){
+      document.body.classList.add('embed-mode');
+      document.getElementById('login').style.display='none';
+      $('app').style.display='flex';
+      var qv=new URLSearchParams(location.search).get('view')||'dash';
+      if(qv==='users'||qv==='login-logs')qv='dash';
+      if(ROLE!=='admin'&&['dash','chats'].indexOf(qv)<0)qv='dash';
+      switchView(qv);startPolling();
+    }
+    if(USER&&ROLE){bootEmbed();}
+    else{api('/api/admin/me').then(function(d){if(d&&d.user){USER=d.user.name||d.user.username;ROLE=d.user.role;}bootEmbed();}).catch(function(){});}
+  }
+} else { if(TOKEN)enter();else showLogin(); }
+</script>
+</body>
+</html>

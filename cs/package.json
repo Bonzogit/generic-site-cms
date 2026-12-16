@@ -1,0 +1,10 @@
+{
+  "name": "jiwai-ai-cs",
+  "version": "1.0.0",
+  "description": "界外智能客服 - 全新独立系统",
+  "main": "server.js",
+  "dependencies": {
+    "express": "^4.22.3",
+    "better-sqlite3": "^11.10.0"
+  }
+}
