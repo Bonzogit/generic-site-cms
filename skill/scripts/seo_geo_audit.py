@@ -32,6 +32,7 @@ import sys
 import time
 import urllib.request
 import urllib.parse
+import urllib.error
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 BOTS = [("Googlebot", True), ("Bingbot", True), ("OAI-SearchBot", True), ("GPTBot", False),
@@ -89,6 +90,14 @@ def http_get(url, timeout=15, follow=True):
             body = r.read()
             return {"ok": True, "status": r.status, "ms": int((time.time() - t0) * 1000),
                     "body": body, "headers": dict(r.headers)}
+    except urllib.error.HTTPError as e:
+        # 3xx/4xx/5xx 也带着响应头和 Location，供 HTTPS 跳转判断使用
+        try:
+            hdrs = dict(e.headers or {})
+        except Exception:
+            hdrs = {}
+        return {"ok": False, "status": e.code, "ms": int((time.time() - t0) * 1000),
+                "body": b"", "headers": hdrs, "error": str(e)[:120]}
     except Exception as e:  # noqa
         code = getattr(e, "code", 0) or 0
         return {"ok": False, "status": code, "ms": int((time.time() - t0) * 1000), "error": str(e)[:120]}
@@ -266,13 +275,15 @@ def audit(site_root, instance="", base_url=""):
             u = u.split("#")[0].split("?")[0]
             if not u:
                 continue
-            if u.startswith("/"):
-                target = os.path.join(site_root, u.lstrip("/"))
+            # 文件系统里是空格等原字符，href 里是 %20 这类编码，比较前先解码
+            up = urllib.parse.unquote(u)
+            if up.startswith("/"):
+                target = os.path.join(site_root, up.lstrip("/"))
             else:
-                target = os.path.normpath(os.path.join(d, u))
+                target = os.path.normpath(os.path.join(d, up))
             if not os.path.abspath(target).startswith(site_root + os.sep):
                 continue
-            if u.endswith("/"):
+            if up.endswith("/"):
                 target = os.path.join(target, "index.html")
             if not os.path.exists(target):
                 key = u + "|" + rel_of(fp)
