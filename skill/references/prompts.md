@@ -83,6 +83,7 @@
 - 必须体现的资质或不能出现的词：<没有就写无>
 
 请按顺序做：
+0) 先跑体检脚本拿基线分：python3 skill/scripts/seo_geo_audit.py --site-root <站点静态目录> --instance <实例目录> [--base-url https://域名]，记录 seo/geo 分数与 issues；
 1) 官网外观：站点名称/描述/联系方式/社媒/logo，检查无模板示例邮箱电话残留；
 2) 逐页 SEO：列出 template.json 里全部页面，为每页拟 title（30-60 字符）、description（80-160 字符）、
    分享封面；重点页保留收录，隐私/谢谢类页设 noindex；先把方案列给我确认再写入；
@@ -96,6 +97,7 @@
 ```text
 站点 <https://域名> 已上线（服务器 <user@host>，实例短名 <id>）。
 请用通用建站技能，按 skill/references/seo-geo.md「上线后」部分做一次 SEO/GEO 体检：
+0) 先运行 skill/scripts/seo_geo_audit.py（带 --base-url 做线上实测）拿到 25 项得分与 issues，按「达标线」列出优先修什么；
 1) 抓取 robots.txt / sitemap.xml / llms.txt / 首页源码，核对 canonical 是正式域名、无 noindex、JSON-LD 可解析、sitemap 包含所有应收录页且不含 noindex 页；
 2) 检查各页 title/description 是否重复或缺失、是否有空 alt、sitemap 是否有 404；
 3) 给出「下一步该补什么」清单：建议的 FAQ、2-4 篇选题、站长平台提交/推送状态；
