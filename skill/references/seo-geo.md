@@ -68,3 +68,59 @@ curl -s $D/ | python3 -c "import sys,re,json; [json.loads(x) for x in re.findall
 - 在 HTML 里硬写 meta/JSON-LD（构建时会被覆盖，且后台改不到）
 - 上线了还留着 `staging_mode=1` 或页面 noindex
 - 本阶段顺手改模板结构（改了就回到模板回归流程：更新说明书 → 校验 → 预检）
+
+## 8. 检验标准（25 项评分，沿用旧后台 SEO 体检口径）
+
+体检脚本：`skill/scripts/seo_geo_audit.py`（只用 Python 标准库，静态目录离线可跑；带 `--base-url` 才实测 HTTPS/耗时/速度）。
+
+```bash
+# 离线体检（推荐每次发布后 / 优化前后各跑一次）
+python3 skill/scripts/seo_geo_audit.py --site-root /var/www/<域名> --instance /opt/generic-cms-<id>
+# 带线上实测（HTTPS 跳转、首页耗时、三端速度）
+python3 skill/scripts/seo_geo_audit.py --site-root /var/www/<域名> --instance /opt/generic-cms-<id> --base-url https://<域名>
+# 机器可读（给 AI 做优化清单）
+python3 skill/scripts/seo_geo_audit.py ... --json --out /tmp/seo-geo-audit.json
+```
+不传 `--base-url` 时，SEO 第 13–15 项（HTTPS/耗时/速度，共 22 分）会标「未在线检测」记 0 分；离线最高 78 分属正常。
+
+### SEO（15 项，满分 100）
+
+| # | 检查项 | 分值 | 判定标准 | 不达标怎么优化 |
+|---|---|---|---|---|
+| 1 | 标题规范 | 12 | 每个页面 `<title>` 10–60 字符 | 后台「SEO 与 GEO」逐页改 title（模板页改 template.json 的 title） |
+| 2 | 描述规范 | 10 | `meta description` 30–160 字符，且各页不重复 | 后台逐页写 description |
+| 3 | canonical | 7 | 每页有 `<link rel="canonical">` 且指向正式域名 | 检查 build.py 注入 / `site_url` 设置 |
+| 4 | 唯一且完整 H1 | 7 | 每页恰好 1 个 H1 | 模板阶段修（多个 H1 的区块降级为 h2；缺 H1 补上） |
+| 5 | 图片 alt | 7 | 全站 `<img>` 带 `alt` 的比例 | 文章图片补 alt；模板装饰图加空 alt="" |
+| 6 | JSON-LD 可解析 | 7 | 所有 `application/ld+json` 能被 JSON.parse | 修数据里的引号/转义或构建器输出 |
+| 7 | Open Graph | 6 | 每页有 og:title / og:description / og:image / og:url | 后台填分享封面、描述；模板页在 template.json 补 description |
+| 8 | 站内无死链 | 4 | 站内 href 指向的本地文件都存在（死链越多扣越多，10 个归零） | 删/修模板里残留链接、示例页 |
+| 9 | viewport | 4 | 每页有 `<meta name="viewport">` | 模板阶段统一补 head |
+| 10 | sitemap 收录 | 4 | `sitemap.xml` URL 数 ≥ 页面数 | 发布一次；检查 noindex 误勾 |
+| 11 | html lang | 4 | 每个页面 `<html lang="...">` 有值 | 模板阶段补 |
+| 12 | SSR 正文 | 6 | 不跑 JS 时纯文本正文 ≥300 字/页 | 别把正文只放 JS 渲染；模板改静态输出 |
+| 13 | 全站 HTTPS | 4 | http 访问 301/308 跳 https | 反代/Caddy/Cloudflare 配强制跳转 |
+| 14 | 首页可达与耗时 | 5 | 首页 2xx/3xx，TTFB ≤800ms 满分，≤1500ms 4 分，≤3000ms 3 分 | 查反代缓存、源站性能；需 `--base-url` |
+| 15 | 三端速度 | 13 | 用首页 HTML+首屏 CSS/JS/图大小估算桌面(30Mbps/RTT20)/平板(15/40)/手机(8/80) 得分取均值 | 压图（optimizer/WebP）、减 JS、给 script 加 defer |
+
+### GEO（10 项，满分 100）
+
+| # | 检查项 | 分值 | 判定标准 | 不达标怎么优化 |
+|---|---|---|---|---|
+| 1 | llms.txt 覆盖全部文章 | 20 | `llms.txt` 里出现每篇已发布文章 `post_<slug>.html` | 发布一次；检查 llms.txt 生成逻辑 |
+| 2 | 首页 FAQ 结构化数据 | 15 | 首页 FAQ：≥5 条满分，3–4 条 12 分，1–2 条 6 分 | 后台「常见问题」补到 5–12 条并发布 |
+| 3 | 实体结构化数据 | 10 | Organization + WebSite 齐全 6 分；再含 FAQPage 且文章都有 Article 得满分 | 填好「官网外观」站名/联系方式；发文章；检查 Article 输出 |
+| 4 | JSON-LD 可解析 | 5 | 所有 JSON-LD 能解析 | 同上第 6 项 |
+| 5 | 每页 H1 | 5 | 每页 1 个 H1 | 同 SEO 第 4 项 |
+| 6 | 标题与描述（AI 摘要质量） | 10 | 标题与描述都合规的页面比例 | 同 SEO 第 1、2 项 |
+| 7 | Markdown 镜像（.md） | 10 | 每个页面/文章同路径有对应 `.md` 文件（供 AI 直接读） | 当前通用构建器未生成 .md：需在 build.py 加 md 输出，或先接受扣分 |
+| 8 | AI 爬虫可访问 | 10 | robots.txt 对 Googlebot / Bingbot / OAI-SearchBot / PerplexityBot / ClaudeBot 放行（GPTBot、Google-Extended 属训练类，屏蔽不扣分）；staging 开启时按 10 分计 | 去掉 robots 里的 `Disallow: /`；上线关 staging |
+| 9 | 文章 GEO 属性完整 | 10 | 已发布/仅 AI 文章有 `geo_description`（每题 3 分扣关键词），比例≥满分 | 后台给文章补 GEO 描述与关键词（`articles.geo_description/keywords`） |
+| 10 | 站长平台验证 | 5 | 配置 Google/Bing/百度/搜狗/头条任一验证（每个 2 分，封顶 5） | 上线后去站长平台验证，把验证码填进设置 |
+
+### 达标线（建议）
+
+- SEO ≥ 90 且 GEO ≥ 85 算达标；低于 75 不分阶段不交付。
+- 必须先清零：JSON-LD 解析失败、站内死链、被 robots 屏蔽的搜索/AI 爬虫、canonical 指向非正式域名。
+- 优化顺序：先把「扣分大且改数据就生效」的做掉（标题/描述、FAQ、文章 GEO 属性、站长验证）→ 再处理模板结构类（H1、viewport、lang、alt）→ 最后是速度与 .md 镜像（要改构建器/模板）。
+- 每次优化前后各跑一次脚本，对比 `scores.seo` / `scores.geo` 与 `issues` 条数，写进交付说明。
