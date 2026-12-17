@@ -20,6 +20,7 @@ description: 通用模板建站系统（GitHub Bonzogit/generic-site-cms）的�
 - `fetch_template.py`：从模板库镜像演示站到 `app/templates/<id>/source/`
 - `validate_template.py`：校验 `template.json` 与源码是否自洽
 - `new_site.py`：在服务器上从仓库克隆出一个新站实例（自动分配端口、建库、起服务、生成 nginx、首次构建）
+- `seo_geo_audit.py`：SEO/GEO 25 项体检评分（标题/描述/canonical/H1/alt/JSON-LD/OG/死链/sitemap/SSR/HTTPS/速度 + llms/FAQ/实体 schema/爬虫/GEO 属性/站长验证），供 SEO/GEO 阶段打分和出优化清单
 
 ## 0.5 什么时候用、什么时候不用（开工前先过这道门）
 
@@ -33,7 +34,7 @@ description: 通用模板建站系统（GitHub Bonzogit/generic-site-cms）的�
 | 刚选好模板、下载了，还没改前端 | 只用「镜像」这一步 | 只跑 Step 2 的 fetch_template.py 把模板落到 source/，然后停，交给用户去纯静态改前端 |
 | 前端已定稿，要接后台 / 开新站 | 用全流程 | 从 Step 3 开始：写 template.json → 校验 → 预检构建 → 建站 → 验收 |
 | 前端定稿后又要小改（换图、改字、调色） | 用，但只做回归 | 改 source/ → 更新 template.json → validate → 预检构建 → 重建 |
-| 集成完成、上线前后，要配 SEO/GEO、做收录体检 | 用「SEO/GEO 阶段」 | 只改后台数据/设置与内容，不改模板结构；按 `references/seo-geo.md` 做（提示词见 `references/prompts.md` 第 6、7 段） |
+| 集成完成、上线前后，要配 SEO/GEO、做收录体检 | 用「SEO/GEO 阶段」 | 先跑 `scripts/seo_geo_audit.py` 出基线分，只改后台数据/设置与内容，不改模板结构；标准与达标线见 `references/seo-geo.md` 第 8 节（提示词见 `references/prompts.md` 第 6、7 段） |
 | 只改文章、FAQ、页面文案、主题色、SEO、联系方式 | 不用 | 登录后台对应菜单改，保存并发布 |
 | 线上站排错、把站点换一套模板 | 用排错/换模板段落 | 先备份；换模板先走 Step 2–4，再改该实例 template_id 重新构建 |
 | 模板库之外的全新设计稿 | 不直接用 | 先把设计稿做成静态 HTML/CSS 模板，再按 Step 3 写说明书 |
