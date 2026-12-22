@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>通用建站 · 内容管理</title>
+<title>内容管理后台</title>
 <script src="/vendor/tinymce.min.js"></script>
 <style>
 :root{--primary:#6c3cff;--primary-hover:#5a2ee6;--primary-soft:#f0ecff;--bg:#f4f5f8;--sidebar:#fff;--card:#fff;--text:#1d1f27;--muted:#9a9eaa;--border:#eceef3;--success:#1a8f4b;--warn:#b45309;--danger:#e05252}
@@ -37,6 +37,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Micr
 .nav-sub-item:hover{background:#f7f5ff;color:var(--primary)}
 .nav-sub-item.active{background:var(--primary-soft);color:var(--primary);font-weight:600}
 .nav-sub-badge{margin-left:auto;background:#e11d48;color:#fff;border-radius:99px;font-size:11px;font-weight:700;padding:0 6px;line-height:16px;min-width:16px;text-align:center}
+.nav-badge{margin-left:auto;background:#e11d48;color:#fff;border-radius:99px;font-size:11px;font-weight:700;padding:0 6px;line-height:16px;min-width:16px;text-align:center;flex:none}
+.nav-badge+.nav-caret{margin-left:6px}
 .nav-caret{font-size:11px;color:#aab0bd;margin-left:auto}
 .main{flex:1;min-width:0;display:flex;flex-direction:column}
 .topbar{height:68px;background:#fff;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;padding:0 32px;flex-shrink:0}
@@ -58,6 +60,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Micr
 .kv span{color:var(--muted)}
 .empty{padding:30px;text-align:center;color:var(--muted);font-size:14.5px}
 table{width:100%;border-collapse:collapse;table-layout:fixed}
+.card table.wide{min-width:820px}
+.card table.wide th,.card table.wide td{white-space:normal;overflow:visible;text-overflow:clip}
+.card table.wide th:nth-child(1),.card table.wide td:nth-child(1),.card table.wide th:nth-child(2),.card table.wide td:nth-child(2){white-space:nowrap}
 th,td{text-align:left;padding:13px 14px;border-bottom:1px solid #f0f1f5;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 th:first-child,td:first-child{width:32%}
 th:last-child,td:last-child{width:210px;white-space:nowrap}
@@ -78,7 +83,10 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--primary)
 label{display:block;font-size:14.5px;color:#3d4150;margin:16px 0 7px;font-weight:600}
 label:first-child{margin-top:0}
 .form-row{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-.modal-mask{position:fixed;inset:0;background:rgba(20,20,40,.45);display:flex;align-items:center;justify-content:center;z-index:100}
+.modal-mask{position:fixed;inset:0;background:rgba(20,20,40,.45);display:flex;align-items:center;justify-content:center;z-index:300}
+/* tall modals scroll inside themselves; the flex column lets the inner max-height be respected */
+.modal-mask{overflow:hidden}
+.modal-mask>.modal{margin:auto;max-height:calc(100vh - 48px)!important;width:min(860px,94vw)!important;flex:0 0 auto}
 .modal{position:relative;background:#fff;border-radius:14px;width:min(880px,94vw);max-height:90vh;overflow-y:auto;padding:30px;box-shadow:0 20px 60px rgba(20,20,40,.2)}
 .modal>.modal-x{position:absolute;top:16px;right:16px;width:32px;height:32px;border:0;border-radius:8px;background:#f3f4f8;color:#5a5f6d;font-size:22px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s;z-index:5;font-family:Arial,sans-serif;padding:0}
 .modal>.modal-x:hover{background:#fde8e8;color:#dc2626}
@@ -89,7 +97,7 @@ label:first-child{margin-top:0}
 .tag.pub{background:#e8f7ee;color:var(--success)}
 .tag.draft{background:#f2f3f6;color:#888c99}
 .tag.ai_only{background:#efeafd;color:var(--primary)}
-.toast{position:fixed;top:22px;right:22px;background:#1d1f27;color:#fff;padding:12px 18px;border-radius:9px;z-index:200;display:none;font-size:14.5px;box-shadow:0 6px 24px rgba(0,0,0,.15)}
+.toast{position:fixed;top:22px;right:22px;background:#1d1f27;color:#fff;padding:12px 18px;border-radius:9px;z-index:400;display:none;font-size:14.5px;box-shadow:0 6px 24px rgba(0,0,0,.15)}
 .hint{background:#faf9ff;border-left:3px solid var(--primary);padding:12px 16px;border-radius:0 8px 8px 0;font-size:14px;color:#7a7e8b;margin-top:14px;line-height:1.7}
 .ai-box{background:#f6fbf8;border:1px solid #d3f0e0;border-radius:10px;padding:18px;margin-top:16px}
 .ai-box h3{font-size:15.5px;color:var(--success);margin-bottom:10px}
@@ -141,6 +149,16 @@ label:first-child{margin-top:0}
 .cover-box .cover-url-tip{position:absolute;left:0;right:0;bottom:0;background:rgba(10,10,20,.72);color:#fff;font-size:12px;line-height:1.4;padding:6px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:.15s;pointer-events:none}
 .cover-box:hover .cover-url-tip{opacity:1}
 .avatar{width:32px;height:32px;border-radius:50%;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14.5px}
+.user-menu-wrap{position:relative}
+.user-menu-wrap .avatar{cursor:pointer}
+.user-dropdown{display:none;position:absolute;top:44px;right:0;width:180px;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 36px rgba(20,20,60,.18);z-index:80;padding:6px}
+.user-dropdown.open{display:block}
+.ud-head{padding:8px 10px;border-bottom:1px solid var(--border);margin-bottom:6px;display:flex;flex-direction:column;gap:2px}
+.ud-head b{font-size:13.5px}
+.ud-head span{font-size:12px;color:var(--muted)}
+.ud-item,.user-dropdown .btn{display:block;width:100%;text-align:left;padding:9px 10px;font-size:13px;border-radius:8px;background:none;border:none;color:var(--fg);cursor:pointer}
+.ud-item:hover,.user-dropdown .btn:hover{background:var(--hover)}
+.user-dropdown .btn.danger-ghost{color:#dc2626}
 .audit-modal-mask{position:fixed;inset:0;background:rgba(18,16,40,.55);backdrop-filter:blur(6px);z-index:360;display:flex;align-items:center;justify-content:center;animation:jwFadeIn .18s ease}
 .audit-modal{width:min(560px,92vw);background:#fff;border-radius:18px;padding:26px 30px 22px;box-shadow:0 30px 90px rgba(20,15,60,.35);animation:jwPop .22s ease;max-height:92vh;overflow:auto}
 @keyframes jwFadeIn{from{opacity:0}to{opacity:1}}
@@ -180,12 +198,41 @@ label:first-child{margin-top:0}
 .score-right{flex:1;min-width:0}
 .score-label{font-size:14px;font-weight:600;color:#3d4150;margin-top:8px;text-align:center}
 @media(max-width:1100px){.score-grid{grid-template-columns:1fr}}
+
+/* ---- modal forms (product / category / customer / page editors) ---- */
+.modal label:first-child{margin-top:0}
+.modal .form-row{margin-top:12px}
+.modal .form-row>*{min-width:0}
+.modal input,.modal select,.modal textarea{box-sizing:border-box}
+.modal textarea{resize:vertical;line-height:1.6}
+.modal .hint{line-height:1.7}
+.modal .file-row{display:flex;gap:10px;align-items:center}
+.modal .file-row input:not([type="file"]){flex:1;min-width:0}
+.modal .file-row .btn{flex:none;white-space:nowrap}
+.modal .thumb-strip{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.modal .thumb-strip img{width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--border);background:#f6f7fa}
+.modal .modal-save{position:sticky;bottom:-30px;background:#fff;z-index:2;margin:22px -30px -30px;padding:16px 30px;box-shadow:0 -6px 16px rgba(15,23,42,.06)}
+@media(max-width:640px){.modal .form-row{grid-template-columns:1fr;gap:6px}.modal .modal-save{bottom:-16px;margin:16px -16px -16px;padding:12px 16px}}
+
+/* ---- overall polish ---- */
+.topbar .btn,.topbar .avatar,.topbar .user{white-space:nowrap}
+.input-sm{padding:7px 10px!important;font-size:13.5px!important;height:36px}
+@media(max-width:1280px){#globalSearch{width:170px!important}}
+@media(max-width:1000px){#globalSearch{display:none}}
+.topbar .btn{padding:7px 14px;font-size:13.5px;height:36px}
+@media(max-width:760px){#globalSearch{display:none}.topbar .btn.ghost{padding:7px 10px;font-size:13px}}
+.btn[disabled],button[disabled]{opacity:.55;cursor:not-allowed}
+.card h2{letter-spacing:-.01em}
+.stat{transition:box-shadow .18s,transform .18s}
+.stat:hover{box-shadow:0 8px 24px rgba(20,20,60,.07);transform:translateY(-1px)}
+.nav-item:hover{background:#f7f6ff}
+a{color:inherit}
 </style>
 </head>
 <body>
 <div id="login" class="login-wrap">
   <div class="login-card">
-    <h1>通用建站 · 内容管理</h1>
+    <h1 id="loginTitle">内容管理后台</h1>
     <p>请登录后台</p>
     <div class="err" id="loginErr"></div>
     <input id="username" placeholder="用户名" value="admin">
@@ -195,11 +242,11 @@ label:first-child{margin-top:0}
 </div>
 <div id="app">
   <div class="sidebar" id="sidebar">
-    <div class="logo">通用建站 <span class="dot"></span></div>
+    <div class="logo"><span id="brandName">内容管理</span> <span class="dot"></span></div>
     <div id="nav"></div>
   </div>
   <div class="main">
-    <div class="topbar"><button class="menu-btn" title="菜单" onclick="toggleSidebar()">☰</button><h1 id="pageTitle">仪表盘</h1><div style="display:flex;align-items:center;gap:12px;margin-left:auto"><div style="position:relative"><input id="globalSearch" placeholder="搜索文章 / 询盘 / 页面文案 / 问答…" style="width:250px;padding:8px 12px" oninput="onGlobalSearch(this.value)" onkeydown="if(event.key==='Escape'){this.value='';closeSearchDrop()}"><div id="searchDrop" style="display:none;position:absolute;top:46px;right:0;width:430px;max-height:440px;overflow:auto;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 14px 44px rgba(20,20,60,.16);z-index:70;padding:8px"></div></div><a class="btn ghost" href="https://aeline.nbshunyikeji.com/" target="_blank" style="text-decoration:none">访问官网 ↗</a><span class="user" id="userInfo"></span><div class="avatar" id="userAvatar">A</div></div></div>
+    <div class="topbar"><button class="menu-btn" title="菜单" onclick="toggleSidebar()">☰</button><h1 id="pageTitle">仪表盘</h1><div style="display:flex;align-items:center;gap:12px;margin-left:auto"><div style="position:relative"><input id="globalSearch" placeholder="搜索…（/ 或 Ctrl+K）" title="搜索文章 / 询盘 / 产品 / 客户 / 页面文案 / FAQ" style="width:210px;padding:8px 12px" oninput="onGlobalSearch(this.value)" onkeydown="if(event.key==='Escape'){this.value='';closeSearchDrop()}"><div id="searchDrop" style="display:none;position:absolute;top:46px;right:0;width:430px;max-height:440px;overflow:auto;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 14px 44px rgba(20,20,60,.16);z-index:70;padding:8px"></div></div><button class="btn" id="topPublish" onclick="publishSite()" title="把最新内容同步到官网" style="display:none">发布</button><a class="btn ghost" id="visitSite" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:none">访问官网 ↗</a><span class="user" id="userInfo"></span><div class="user-menu-wrap"><div class="avatar" id="userAvatar" title="账号菜单" onclick="toggleUserMenu(event)">A</div><div id="userDropdown" class="user-dropdown"><div class="ud-head"><b id="udName">管理员</b><span id="udRole">管理员</span></div><button class="ud-item" onclick="openMyPassword()">修改密码</button><button class="btn ghost" onclick="navigate('users')" id="udUsers" style="display:none">用户与账号</button><button class="btn danger-ghost" onclick="doLogout()">退出登录</button></div></div></div></div>
     <div id="content"></div>
     <div id="navMask" onclick="closeSidebar()" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.42);z-index:85"></div>
     <div id="csWrap" style="display:none;padding:28px 32px 48px;flex:1;min-width:0;width:100%"><div id="csCard" class="card" style="padding:0;overflow:hidden;border-radius:12px;margin-bottom:0"></div></div>
@@ -211,6 +258,32 @@ const API='/api';
 let token=localStorage.getItem('cms2_token')||'';
 let current='dashboard';
 let ME={username:'admin',role:'admin',display_name:'管理员'};
+let SITE={url:'',name:'',uploadUrlPath:'/cms-uploads',features:{smartCs:false,products:false,customers:true}};
+function siteAbs(u){u=String(u||'');if(!u)return '';if(/^(https?:)?\/\//i.test(u)||u.startsWith('data:'))return u;return (SITE.url||'')+(u.startsWith('/')?'':'/')+u}
+// 后台里显示上传文件（相对 /cms-uploads/... 时走当前后台同源，便于本地预览）
+function mediaSrc(u){u=String(u||'');if(!u)return '';if(/^(https?:)?\/\//i.test(u)||u.startsWith('data:'))return u;return (u.startsWith('/')?u:'/'+u)}
+function applySite(d){
+  if(!d)return;
+  SITE.url=String(d.site_url||'').replace(/\/+$/,'');
+  SITE.name=String(d.site_name||'');
+  SITE.uploadUrlPath=d.upload_url_path||'/cms-uploads';
+  SITE.features=Object.assign({smartCs:false,products:false,customers:true},d.features||{});
+  const brand=SITE.name||'内容管理';
+  const bn=document.getElementById('brandName'); if(bn) bn.textContent=brand;
+  const lt=document.getElementById('loginTitle'); if(lt) lt.textContent=(SITE.name?SITE.name+' · ':'')+'内容管理';
+  document.title=(SITE.name?SITE.name+' · ':'')+'内容管理';
+  const vs=document.getElementById('visitSite');
+  if(vs){ if(SITE.url){vs.href=SITE.url;vs.style.display='';} else vs.style.display='none'; }
+  const tp=document.getElementById('topPublish'); if(tp){ tp.style.display=(ME.role==='agent')?'none':''; }
+}
+async function afterLogin(d){
+  applyMe(d.user);
+  try{ const me=await api('/me'); applyMe(me.user); applySite(me); }catch(e){}
+  document.getElementById('login').style.display='none';document.getElementById('app').style.display='flex';
+  loadAdminTheme();
+  startInqBadgePoll();
+  navigate(ME.role==='agent'?(SITE.features.smartCs?'aics':'inquiries'):'dashboard');
+}
 function toggleSidebar(){
   const sb=document.getElementById('sidebar'); const mask=document.getElementById('navMask');
   const open=!sb.classList.contains('open');
@@ -220,7 +293,7 @@ function closeSidebar(){
   const sb=document.getElementById('sidebar'); const mask=document.getElementById('navMask');
   if(sb) sb.classList.remove('open'); if(mask) mask.style.display='none';
 }
-function applyMe(u){ if(!u) return; ME={username:u.username||'admin',role:u.role||'admin',display_name:u.display_name||u.username||'管理员'}; try{localStorage.setItem('cms2_me',JSON.stringify(ME));}catch(e){} const rl={admin:'管理员',editor:'内容编辑',agent:'客服'}[ME.role]||ME.role; const ui=document.getElementById('userInfo'); if(ui) ui.textContent=rl+' '+ME.display_name; const av=document.getElementById('userAvatar'); if(av) av.textContent=(ME.display_name||'管')[0]; }
+function applyMe(u){ if(!u) return; ME={username:u.username||'admin',role:u.role||'admin',display_name:u.display_name||u.username||'管理员'}; try{localStorage.setItem('cms2_me',JSON.stringify(ME));}catch(e){} const rl={admin:'管理员',editor:'内容编辑',agent:'客服'}[ME.role]||ME.role; const ui=document.getElementById('userInfo'); if(ui) ui.textContent=rl+' '+ME.display_name; const av=document.getElementById('userAvatar'); if(av) av.textContent=(ME.display_name||'管')[0]; const udn=document.getElementById('udName'); if(udn) udn.textContent=ME.display_name||ME.username; const udr=document.getElementById('udRole'); if(udr) udr.textContent=rl; const udu=document.getElementById('udUsers'); if(udu) udu.style.display=ME.role==='admin'?'':'none'; }
 
 async function api(path, opts={}){
   const r=await fetch(API+path,{...opts,headers:{'Content-Type':'application/json','Authorization':'Bearer '+token,...(opts.headers||{})}});
@@ -245,6 +318,28 @@ function applyAdminTheme(s){
 async function loadAdminTheme(){try{applyAdminTheme(await api('/settings'))}catch(e){}}
 
 function showLogin(){document.getElementById('login').style.display='flex';document.getElementById('app').style.display='none'}
+function toggleUserMenu(ev){ev=ev||window.event;if(ev&&ev.stopPropagation)ev.stopPropagation();const d=document.getElementById('userDropdown');if(d)d.classList.toggle('open')}
+function doLogout(){
+  try{localStorage.removeItem('cms2_token');localStorage.removeItem('cms2_me');sessionStorage.clear()}catch(e){}
+  if(_inqBadgeTimer){clearInterval(_inqBadgeTimer);_inqBadgeTimer=null}
+  window._inqNew=undefined;
+  token='';ME={username:'admin',role:'admin',display_name:'管理员'};current='dashboard';
+  const d=document.getElementById('userDropdown');if(d)d.classList.remove('open');
+  showLogin();
+}
+function openMyPassword(){
+  const d=document.getElementById('userDropdown');if(d)d.classList.remove('open');
+  const wrap=document.createElement('div');wrap.className='modal-mask';
+  wrap.innerHTML='<div class="modal"><h2>修改我的密码</h2><div class="hint">当前账号：'+esc(ME.username)+'</div><label>原密码</label><input id="mp_old" type="password"><label>新密码</label><input id="mp_new" type="password"><div class="actions"><button class="btn ghost" onclick="this.closest(\'.modal-mask\').remove()">取消</button><button class="btn" onclick="submitMyPassword()">确认修改</button></div></div>';
+  document.body.appendChild(wrap);
+}
+async function submitMyPassword(){
+  const oldp=document.getElementById('mp_old').value,newp=document.getElementById('mp_new').value;
+  if(!oldp||!newp){toast('请填写原密码和新密码');return}
+  if(newp.length<6){toast('新密码至少 6 位');return}
+  try{await api('/password',{method:'PUT',body:JSON.stringify({old_password:oldp,new_password:newp})});const ms=document.querySelectorAll('.modal-mask');if(ms.length)ms[ms.length-1].remove();toast('密码已修改，请重新登录');setTimeout(doLogout,800)}catch(e){toast(e.message)}
+}
+document.addEventListener('click',function(){const d=document.getElementById('userDropdown');if(d)d.classList.remove('open')});
 async function doLogin(){
   const u=document.getElementById('username').value,p=document.getElementById('password').value;
   try{
@@ -252,24 +347,22 @@ async function doLogin(){
     const d=await r.json();
     if(!r.ok){document.getElementById('loginErr').textContent=d.error||'登录失败';return}
     token=d.token;localStorage.setItem('cms2_token',token);
-    applyMe(d.user);
-    document.getElementById('login').style.display='none';document.getElementById('app').style.display='flex';
-    loadAdminTheme();
-    navigate(ME.role==='agent'?'aics':'dashboard');
+    await afterLogin(d);
   }catch(e){document.getElementById('loginErr').textContent='网络错误'}
 }
 
 const NAV=[
   {group:'概览',items:[['dashboard','仪表盘','▦']]},
-  {group:'客户服务',items:[['inquiries','询盘管理','✉'],['aics','智能客服','◎']]},
-  {group:'内容管理',items:[['articles','文章','▤'],['pages','页面文案','▧'],['faqs','常见问题','◈']]},
-  {group:'数据分析',items:[['analytics','访问统计','◔']]},
+  {group:'客户服务',items:[['inquiries','询盘管理','✉'],['subscribers','订阅邮箱','✉'],['aics','智能客服','◎']]},
+  {group:'内容管理',items:[['articles','文章','▤'],['products','产品管理','▣'],['productcats','产品分类','▥'],['pages','页面文案','▧'],['pagesx','页面内容','▤'],['faqs','常见问题','◈'],['customers','客户案例','◉']]},
+  {group:'数据分析',items:[['analytics','访问统计','◔'],['crawlm','收录与抓取监测','◎']]},
   {group:'网站设置',items:[['brand','官网外观','◈'],['appearance','后台主题','◐'],['seo','SEO 与 GEO','◎'],['notify','通知设置','✉'],['code','全站脚本注入','‹›']]},
   {group:'系统管理',items:[['users','用户设置','☺'],['audit','操作日志','☰'],['backup','备份恢复','⬇']]},
 ];
 
 const ICONS={
   dashboard:{c:'#6c3cff',b:'#ece6ff',s:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>'},
+  subscribers:{c:'#0ea5e9',b:'#e0f2fe',s:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 6 10-6"/></svg>'},
   inquiries:{c:'#2563eb',b:'#e3edff',s:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>'},
   articles:{c:'#7c3aed',b:'#f0e7ff',s:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h6"/></svg>'},
   pages:{c:'#0d9488',b:'#dcf5f1',s:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>'},
@@ -287,31 +380,60 @@ const ICONS={
   analytics:{c:'#0891b2',b:'#dcf5fb',s:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-6 4 4 4-7"/></svg>'},
   audit:{c:'#64748b',b:'#eef2f7',s:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>'}
 };
-const ROLE_NAV={editor:['dashboard','articles','pages','faqs','analytics','brand','appearance','seo'],agent:['dashboard','inquiries','aics','users']};
+const ROLE_NAV={editor:['dashboard','articles','pages','faqs'],agent:['dashboard','inquiries','aics']};
+const FEAT_ON={aics:()=>!!SITE.features.smartCs||ME.role==='agent',products:()=>!!SITE.features.products,productcats:()=>!!SITE.features.products,customers:()=>!!SITE.features.customers};
 function renderNav(){
   const allow=ROLE_NAV[ME.role]||null;
   const open=(window._csOpen===true)||(current==='aics'&&window._csOpen!==false);
   document.getElementById('nav').innerHTML=NAV.map(g=>{
-    const its=g.items.filter(([id])=>!allow||allow.includes(id));
+    const its=g.items.filter(([id])=>!allow||allow.includes(id)).filter(([id])=>!FEAT_ON[id]||FEAT_ON[id]());
     if(!its.length) return '';
     return `<div class="nav-group"><div class="nav-group-title">${g.group}</div>${its.map(([id,label])=>{
       const ic=ICONS[id]||ICONS.dashboard;
       if(id==='aics'){
         const tabs=smartTabs(); const nh=window._csNeedsHuman||0;
-        return `<div class="nav-item ${current==='aics'?'active':''}" onclick="clickSmartCs()"><span class="ico" style="--ic:${ic.c};--ib:${ic.b}">${ic.s}</span>${label}<span class="nav-caret">${open?'▾':'▸'}</span></div>`+
+        const _csBadge=nh>0?`<span class="nav-badge">${nh>99?'99+':nh}</span>`:'';
+        return `<div class="nav-item ${current==='aics'?'active':''}" onclick="clickSmartCs()"><span class="ico" style="--ic:${ic.c};--ib:${ic.b}">${ic.s}</span>${label}${_csBadge}<span class="nav-caret">${open?'▾':'▸'}</span></div>`+
           (open?`<div class="nav-sub">${tabs.map(([k,lb])=>`<div class="nav-sub-item ${current==='aics'&&window._aicsView===k?'active':''}" onclick="openSmartCs('${k}')">${lb}${k==='chats'&&nh>0?`<span class="nav-sub-badge">${nh}</span>`:''}</div>`).join('')}</div>`:'');
       }
-      return `<div class="nav-item ${id===current?'active':''}" onclick="navClick('${id}')"><span class="ico" style="--ic:${ic.c};--ib:${ic.b}">${ic.s}</span>${label}</div>`;
+      const _inqBadge=(id==='inquiries'&&(window._inqNew||0)>0)?`<span class="nav-badge">${window._inqNew>99?'99+':window._inqNew}</span>`:'';
+      return `<div class="nav-item ${id===current?'active':''}" onclick="navClick('${id}')"><span class="ico" style="--ic:${ic.c};--ib:${ic.b}">${ic.s}</span>${label}${_inqBadge}</div>`;
     }).join('')}</div>`;
   }).join('');
 }
 
+function refreshInqBadge(){
+  return api('/stats').then(s=>{
+    const n=Number(s.newInquiries)||0;
+    if(n!==window._inqNew){ window._inqNew=n; renderNav(); }
+  }).catch(()=>{});
+}
+function refreshCsBadge(){
+  if(!SITE.features.smartCs||ME.role==='editor') return Promise.resolve();
+  return api('/cs/admin/stats').then(st=>{
+    const n=Number(st.needsHuman)||0;
+    if((window._csNeedsHuman||0)!==n){ window._csNeedsHuman=n; renderNav(); }
+  }).catch(()=>{});
+}
+let _inqBadgeTimer=null;
+function startInqBadgePoll(){
+  refreshInqBadge(); refreshCsBadge();
+  if(_inqBadgeTimer) return;
+  _inqBadgeTimer=setInterval(()=>{ if(!document.hidden){ refreshInqBadge(); refreshCsBadge(); } }, 60000);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ refreshInqBadge(); refreshCsBadge(); } });
+}
 function navClick(id){
   if(id==='inquiries') window._inqStatus='';
   if(id==='articles') window._artStatus='';
   navigate(id);
 }
 async function navigate(id){
+  const _allow=ROLE_NAV[ME.role];
+  if(_allow && _allow.indexOf(id)<0){ id=(ME.role==='agent'?(SITE.features.smartCs?'aics':'inquiries'):'dashboard'); }
+  if(id==='aics'&&!SITE.features.smartCs) id=(ME.role==='agent'?'inquiries':'dashboard');
+  if(id==='products'&&!SITE.features.products) id='dashboard';
+  if(id==='productcats'&&!SITE.features.products) id='dashboard';
+  if(id==='customers'&&!SITE.features.customers) id='dashboard';
   if(window.innerWidth<=860) closeSidebar();
   try{ var _sb=document.querySelector('.sidebar'); if(_sb) _sb.classList.remove('open'); }catch(e){}
   if(id!=='aics'){
@@ -319,12 +441,12 @@ async function navigate(id){
     const cc=document.getElementById('content'); if(cc) cc.style.display='';
   }
   current=id;renderNav();
-  if(id==='dashboard') maybePreloadCs();
-  const titles={dashboard:'仪表盘',inquiries:'询盘管理',aics:'智能客服',articles:'文章管理',products:'产品管理',pages:'页面文案',faqs:'常见问题',media:'媒体库',analytics:'访问统计',brand:'官网外观',appearance:'后台主题',seo:'SEO 与 GEO',code:'全站脚本注入',users:'用户与账号',notify:'通知设置',audit:'操作日志',backup:'备份恢复'};
+  if(id==='dashboard'&&SITE.features.smartCs) maybePreloadCs();
+  const titles={dashboard:'仪表盘',inquiries:'询盘管理',subscribers:'订阅邮箱',aics:'智能客服',articles:'文章管理',products:'产品管理',productcats:'产品分类',customers:'客户案例',pages:'页面文案',pagesx:'页面内容',faqs:'常见问题',media:'媒体库',analytics:'访问统计',crawlm:'收录与抓取监测',brand:'官网外观',appearance:'后台主题',seo:'SEO 与 GEO',code:'全站脚本注入',users:'用户与账号',notify:'通知设置',audit:'操作日志',backup:'备份恢复'};
   document.getElementById('pageTitle').textContent=titles[id]||id;
   const c=document.getElementById('content');c.innerHTML='<div class="card">加载中…</div>';
   try{
-    const fn={dashboard:viewDashboard,inquiries:viewInquiries,aics:viewSmartCs,articles:viewArticles,products:viewProducts,pages:viewPages,faqs:viewFaqs,media:viewMedia,analytics:viewAnalytics,brand:viewBrand,appearance:viewAppearance,seo:viewSeo,code:viewSettings,users:viewUsers,notify:viewNotify,audit:viewAudit,backup:viewBackup}[id];
+    const fn={dashboard:viewDashboard,inquiries:viewInquiries,subscribers:viewSubscribers,aics:viewSmartCs,articles:viewArticles,products:viewProducts,productcats:viewProductCats,customers:viewCustomers,pagesx:viewPageCustom,pages:viewPages,faqs:viewFaqs,media:viewMedia,analytics:viewAnalytics,crawlm:viewCrawlMonitor,brand:viewBrand,appearance:viewAppearance,seo:viewSeo,code:viewSettings,users:viewUsers,notify:viewNotify,audit:viewAudit,backup:viewBackup}[id];
     await fn(id,c);
   }catch(e){c.innerHTML='<div class="card"><div class="err">'+esc(e.message)+'</div></div>'}
 }
@@ -351,83 +473,82 @@ async function exportInquiries(){
 function gotoCsChat(cid){ window._csOpen=true; window._aicsView='chats'; window._csPendingChat=cid; navigate('aics'); }
 async function openInquiry(id){
   let d; try{ d=await api('/inquiries/'+id); }catch(e){ toast(e.message); return; }
-  const x=d.inquiry||{}, notes=d.notes||[], conv=d.conv;
-  let users=[]; try{ const u=await api('/users-lite'); users=(u.items||[]).map(z=>z.display_name||z.username); }catch(e){}
-  const stLabel={new:'新询盘',read:'已读',replied:'已回复',spam:'垃圾'};
+  const x=d.inquiry||{}, conv=d.conv, notes=d.notes||[];
+  let users=[]; try{ users=(await api('/users-lite')).items||[]; }catch(e){}
+  if(x&&x.status==='new'){
+    x.status='read';
+    if((window._inqNew||0)>0){ window._inqNew-=1; renderNav(); }
+    api('/inquiries/'+id,{method:'PUT',body:JSON.stringify({status:'read'})}).catch(()=>{refreshInqBadge()});
+  }
   document.querySelectorAll('.inq-detail-mask').forEach(el=>el.remove());
   const m=document.createElement('div'); m.className='modal-mask inq-detail-mask';
-  m.innerHTML=`<div class="modal" style="max-width:960px;width:92vw;max-height:88vh;overflow:auto">
+  const uOpts=users.map(u=>`<option value="${esc(u.username)}" ${x.assigned_to===u.username?'selected':''}>${esc(u.display_name||u.username)}</option>`).join('');
+  m.innerHTML=`<div class="modal" style="max-width:920px;width:92vw;max-height:88vh;overflow:auto">
     <button class="modal-x" onclick="this.closest('.modal-mask').remove()">×</button>
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px"><h2 style="margin:0">${esc(x.name||'询盘详情')}</h2><span class="tag" style="background:${x.gos_channel==='ai_chat'?'#e0f2fe':'#f1f2f6'};color:${x.gos_channel==='ai_chat'?'#0369a1':'#4b5563'}">${x.gos_channel==='ai_chat'?'智能客服':'官网表单'}</span><span style="color:#9a9eaa;font-size:13px">#${x.id} · ${esc(fmtDt(x.created_at))}</span></div>
-    <div style="display:grid;grid-template-columns:1.15fr .85fr;gap:20px;margin-top:14px">
-      <div>
-        <div class="kv" style="grid-template-columns:86px 1fr">
-          <span>邮箱</span><b>${esc(x.email||'—')}</b>
-          <span>电话</span><b>${esc(x.phone||'—')}</b>
-          <span>公司</span><b>${esc(x.company||'—')}</b>
-          <span>国家/市场</span><b>${esc([x.country,x.market].filter(Boolean).join(' · ')||'—')}</b>
-          <span>意向</span><b>${esc(x.topic||'—')}</b>
-          <span>官网</span><b>${x.website?esc(x.website):'—'}</b>
-          <span>来源页面</span><b style="word-break:break-all">${x.source_page?esc(x.source_page):'—'}</b>
-        </div>
-        <div style="margin-top:14px"><div style="font-size:13px;color:#9a9eaa;margin-bottom:6px">需求内容</div><div style="background:#fafbfe;border:1px solid #eef0f5;border-radius:10px;padding:12px 14px;white-space:pre-wrap;line-height:1.8">${esc(x.message||'—')}</div></div>
-        ${conv&&conv.messages&&conv.messages.length?`<div style="margin-top:14px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><span style="font-size:13px;color:#9a9eaa">智能客服对话记录（${conv.messages.length} 条）</span><button class="btn sm ghost" onclick="this.closest('.modal-mask').remove();gotoCsChat('${esc(conv.id)}')">去会话查看 →</button></div><div style="max-height:190px;overflow:auto;border:1px solid #eef0f5;border-radius:10px;padding:10px 12px;background:#fbfbfe;display:flex;flex-direction:column;gap:8px">${conv.messages.map(mm=>`<div style="font-size:13.5px;line-height:1.6"><b style="color:${mm.role==='visitor'?'#2563eb':'#6c3cff'}">${mm.role==='visitor'?'访客':mm.role==='agent'?'人工客服':mm.role==='bot'?'AI 助手':'系统'}：</b>${esc(String(mm.content||'').slice(0,300))}</div>`).join('')}</div></div>`:''}
-        <div style="margin-top:18px"><div style="font-size:13px;color:#9a9eaa;margin-bottom:8px">跟进记录（<span id="inq_notes_count">${notes.length}</span>）</div>
-          <div style="display:flex;gap:8px;margin-bottom:10px"><input id="inq_note" placeholder="写一条跟进记录，例如：已发报价单，客户下周回复" style="flex:1" onkeydown="if(event.key==='Enter'){addInquiryNote(${x.id})}"><button class="btn sm" onclick="addInquiryNote(${x.id})">添加</button></div>
-          <div id="inq_notes_list" style="max-height:190px;overflow:auto;display:flex;flex-direction:column;gap:8px">${notes.length?notes.map(n=>`<div style="border-left:3px solid #d8ccff;background:#faf9ff;border-radius:0 8px 8px 0;padding:8px 12px"><div style="font-size:12px;color:#8a8fa3">${esc(n.author||'')} · ${esc(fmtDt(n.created_at))}</div><div style="font-size:14px;line-height:1.7;margin-top:2px;white-space:pre-wrap">${esc(n.content)}</div></div>`).join(''):'<div style="color:#9a9eaa;font-size:13px">暂无跟进记录</div>'}</div>
-        </div>
+    <div style="margin-top:14px">
+      <div class="kv" style="grid-template-columns:86px 1fr">
+        <span>邮箱</span><b>${esc(x.email||'—')}</b>
+        <span>电话</span><b>${esc(x.phone||'—')}</b>
+        <span>公司</span><b>${esc(x.company||'—')}</b>
+        <span>国家/市场</span><b>${esc([x.country,x.market].filter(Boolean).join(' · ')||'—')}</b>
+        <span>意向</span><b>${esc(x.topic||'—')}</b>
+        <span>官网</span><b>${x.website?esc(x.website):'—'}</b>
+        <span>来源页面</span><b style="word-break:break-all">${x.source_page?esc(x.source_page):'—'}</b>
       </div>
-      <div>
-        <div class="card" style="padding:16px;margin-bottom:14px">
-          <h2 style="margin:0 0 12px;font-size:15px">跟进设置</h2>
-          <label style="margin-top:0">状态</label><select id="inq_f_status">${['new','read','replied','spam'].map(k=>`<option value="${k}" ${x.status===k?'selected':''}>${stLabel[k]}</option>`).join('')}</select>
-          <label>负责人</label><select id="inq_f_assigned"><option value="">未分配</option>${users.map(n=>`<option value="${esc(n)}" ${x.assigned_to===n?'selected':''}>${esc(n)}</option>`).join('')}${x.assigned_to&&users.indexOf(x.assigned_to)<0?`<option value="${esc(x.assigned_to)}" selected>${esc(x.assigned_to)}</option>`:''}</select>
-          <label>下次跟进时间</label><input type="datetime-local" id="inq_f_next" value="${esc((x.next_follow_at||'').replace(' ','T').slice(0,16))}">
-          <div class="actions" style="margin-top:14px;flex-wrap:wrap"><button class="btn" onclick="saveInquiryMeta(${x.id})">保存设置</button>${ME.role!=='agent'?`<button class="btn danger" onclick="delInquiryFromModal(${x.id})">删除</button>`:''}</div>
-        </div>
-        <div class="hint" style="margin-top:0">负责人与下次跟进时间会显示在询盘列表中；到期未跟进的询盘会在仪表盘提醒。</div>
-      </div>
+      ${(x.product_name||x.product_id||x.quantity||x.target_country||x.budget)?`<div class="kv" style="grid-template-columns:86px 1fr;margin-top:8px">
+        <span>咨询产品</span><b>${esc(x.product_name||'—')}</b>
+        <span>数量 / 国家</span><b>${esc([x.quantity,x.target_country].filter(Boolean).join(' · ')||'—')}</b>
+        <span>预算</span><b>${esc(x.budget||'—')}</b>
+      </div>`:''}
+      <div style="margin-top:14px"><div style="font-size:13px;color:#9a9eaa;margin-bottom:6px">需求内容</div><div style="background:#fafbfe;border:1px solid #eef0f5;border-radius:10px;padding:12px 14px;white-space:pre-wrap;line-height:1.8">${esc(x.message||'—')}</div></div>
+      ${conv&&conv.messages&&conv.messages.length?`<div style="margin-top:14px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><span style="font-size:13px;color:#9a9eaa">智能客服对话记录（${conv.messages.length} 条）</span><button class="btn sm ghost" onclick="this.closest('.modal-mask').remove();gotoCsChat('${esc(conv.id)}')">去会话查看 →</button></div><div style="max-height:190px;overflow:auto;border:1px solid #eef0f5;border-radius:10px;padding:10px 12px;background:#fbfbfe;display:flex;flex-direction:column;gap:8px">${conv.messages.map(mm=>`<div style="font-size:13.5px;line-height:1.6"><b style="color:${mm.role==='visitor'?'#2563eb':'#6c3cff'}">${mm.role==='visitor'?'访客':mm.role==='agent'?'人工客服':mm.role==='bot'?'AI 助手':'系统'}：</b>${esc(String(mm.content||'').slice(0,300))}</div>`).join('')}</div></div>`:''}
+    </div>
+    <div style="margin-top:16px;border-top:1px solid #f0f1f5;padding-top:12px">
+      <div class="form-row"><div><label>状态</label><select id="inq_status"><option value="new" ${x.status==='new'?'selected':''}>新询盘</option><option value="read" ${x.status==='read'?'selected':''}>已读</option><option value="replied" ${x.status==='replied'?'selected':''}>已回复</option><option value="quoted" ${x.status==='quoted'?'selected':''}>已报价</option><option value="won" ${x.status==='won'?'selected':''}>已成交</option><option value="lost" ${x.status==='lost'?'selected':''}>已丢单</option><option value="spam" ${x.status==='spam'?'selected':''}>垃圾</option></select></div>
+        <div><label>负责人（选填）</label><select id="inq_assigned"><option value="" ${!x.assigned_to?'selected':''}>未分配</option>${uOpts}</select></div></div>
+      <label>备注 / 跟进记录（选填，${notes.length} 条）</label>
+      <textarea id="inq_note_input" rows="2" placeholder="记录沟通情况，例如：已报价、客户回复等">${notes && notes.length ? esc(String(notes[0].content||'')) : ''}</textarea>
+      <div id="inq_notes" style="margin-top:8px">${notes.map(n=>`<div style="border-bottom:1px solid #f2f3f7;padding:6px 0;font-size:13.5px"><span style="color:#9a9eaa">${esc(fmtDt(n.created_at))} ${esc(n.author||'')}：</span>${esc(n.content)}</div>`).join('')}</div>
+      <div class="actions" style="margin-top:12px"><button class="btn ghost" onclick="this.closest('.modal-mask').remove()">取消</button><button class="btn" onclick="saveInquiryMeta(${x.id})">保存</button></div>
     </div>
   </div>`;
   document.body.appendChild(m);
 }
 async function saveInquiryMeta(id){
-  const status=document.getElementById('inq_f_status').value;
-  const assigned_to=document.getElementById('inq_f_assigned').value;
-  let next_follow_at=document.getElementById('inq_f_next').value||'';
-  if(next_follow_at) next_follow_at=next_follow_at.replace('T',' ')+(next_follow_at.length===16?':00':'');
+  const g=x=>{const el=document.getElementById(x);return el?el.value:''};
+  const note=(g('inq_note_input')||'').trim();
+  const body={status:g('inq_status'),assigned_to:g('inq_assigned')};
   try{
-    await api('/inquiries/'+id,{method:'PUT',body:JSON.stringify({status,assigned_to,next_follow_at})});
-    toast('已保存');
-    document.querySelectorAll('.inq-detail-mask').forEach(el=>el.remove());
-    viewInquiries('inquiries',document.getElementById('content'));
+    await api('/inquiries/'+id,{method:'PUT',body:JSON.stringify(body)});
+    if(note){ const last=(document.querySelector('#inq_notes > div:first-child')||{}).textContent||''; if(last.indexOf(note.slice(0,20))<0) await api('/inquiries/'+id+'/notes',{method:'POST',body:JSON.stringify({content:note})}); }
+    toast('已保存'); document.querySelectorAll('.inq-detail-mask').forEach(x=>x.remove()); viewInquiries('inquiries',document.getElementById('content'));
   }catch(e){ toast(e.message); }
 }
-async function addInquiryNote(id){
-  const el=document.getElementById('inq_note'); const content=(el.value||'').trim(); if(!content){toast('请填写跟进内容');return}
-  try{
-    await api('/inquiries/'+id+'/notes',{method:'POST',body:JSON.stringify({content})});
-    toast('已添加跟进记录');
-    el.value='';
-    const list=document.getElementById('inq_notes_list');
-    if(list){
-      if(list.children.length===1 && list.innerText.includes('暂无跟进记录')) list.innerHTML='';
-      const now=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16).replace('T',' ');
-      const div=document.createElement('div');
-      div.style.cssText='border-left:3px solid #d8ccff;background:#faf9ff;border-radius:0 8px 8px 0;padding:8px 12px';
-      div.innerHTML='<div style="font-size:12px;color:#8a8fa3">'+esc(ME.display_name||ME.username||'管理员')+' · '+now+'</div><div style="font-size:14px;line-height:1.7;margin-top:2px;white-space:pre-wrap">'+esc(content)+'</div>';
-      list.insertBefore(div,list.firstChild);
-      const cnt=document.getElementById('inq_notes_count'); if(cnt) cnt.textContent=String((parseInt(cnt.textContent,10)||0)+1);
-    }
-  }catch(e){ toast(e.message); }
+async function viewSubscribers(id,c){
+  const d=await api('/subscribers');
+  const all=d.items||[];
+  const kw=(window._subSearch||'').trim().toLowerCase();
+  const items=kw?all.filter(x=>[x.email,x.lang,x.source_page,x.status].join(' ').toLowerCase().includes(kw)):all;
+  const LANGN={zh:'中文',en:'English',fr:'Français',ru:'Русский',es:'Español'};
+  c.innerHTML=`<div class="card">
+    <div class="toolbar" style="flex-wrap:wrap;gap:10px"><h2 style="margin:0">订阅邮箱 (${items.length}${(kw)?'/'+all.length:''})</h2><div class="spacer"></div>
+      <input placeholder="搜索邮箱 / 语言 / 来源页…" value="${esc(window._subSearch||'')}" style="max-width:240px" oninput="window._subSearch=this.value;viewSubscribers('subscribers',document.getElementById('content'))">
+      <button class="btn sm ghost" onclick="exportSubscribers()">⬇ 导出 CSV</button>
+    </div>
+    <div class="hint">💡 访客在官网页脚「订阅行业动态」留下的邮箱会汇总到这里。邮件通知需在「通知设置」中配置 SMTP 后才会发送，邮箱入库不受影响。</div>
+    ${items.length?`<div style="overflow-x:auto"><table class="wide" style="margin-top:14px"><thead><tr><th>邮箱</th><th>语言</th><th>来源页</th><th>状态</th><th>订阅时间</th></tr></thead><tbody>
+    ${items.map(x=>`<tr><td><b>${esc(x.email)}</b></td><td>${esc(LANGN[x.lang]||x.lang||'-')}</td><td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(x.source_page)}">${esc(x.source_page||'-')}</td><td><span class="tag" style="background:${x.status==='active'?'#e9f9ef;color:#15803d':'#f1f2f6;color:#9ca3af'}">${x.status==='active'?'有效':'已退订'}</span></td><td style="font-size:13px">${esc(fmtDt(x.created_at))}</td></tr>`).join('')}
+    </tbody></table></div>`:`<div style="padding:40px;text-align:center;color:#9a9eaa">${all.length?'没有符合条件的订阅':'暂无订阅。访客在官网页脚订阅后将显示在这里。'}</div>`}
+  </div>`;
 }
-async function delInquiryFromModal(id){
-  if(!confirm('删除这条询盘及其跟进记录？')) return;
-  try{ await api('/inquiries/'+id,{method:'DELETE'}); toast('已删除'); document.querySelectorAll('.inq-detail-mask').forEach(el=>el.remove()); viewInquiries('inquiries',document.getElementById('content')); }catch(e){ toast(e.message); }
-}
+async function exportSubscribers(){try{const r=await fetch(API+'/subscribers/export',{headers:{'Authorization':'Bearer '+token}});if(!r.ok)throw new Error('导出失败');const b=await r.blob();const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='subscribers-'+new Date().toISOString().slice(0,10)+'.csv';a.click();URL.revokeObjectURL(u);toast('已导出')}catch(e){toast(e.message)}}
+
 async function viewInquiries(id,c){
   const d=await api('/inquiries');
   const all=d.items||[];
+  const _nNew=all.filter(x=>x.status==='new').length;
+  if(_nNew!==window._inqNew){ window._inqNew=_nNew; renderNav(); }
   const f=window._inqStatus||'';
   const kw=(window._inqSearch||'').trim().toLowerCase();
   const src=window._inqSource||'';
@@ -439,7 +560,7 @@ async function viewInquiries(id,c){
     return true;
   });
   const cnt=s=>all.filter(x=>x.status===s).length;
-  const chips=[['','全部',all.length],['new','新询盘',cnt('new')],['read','已读',cnt('read')],['replied','已回复',cnt('replied')],['spam','垃圾',cnt('spam')]];
+  const chips=[['','全部',all.length],['new','新询盘',cnt('new')],['read','已读',cnt('read')],['replied','已回复',cnt('replied')||0],['spam','垃圾',cnt('spam')||0]];
   const stTag=x=>({new:'<span class="tag pub">新询盘</span>',read:'<span class="tag draft">已读</span>',replied:'<span class="tag" style="background:#e9f9ef;color:#15803d">已回复</span>',spam:'<span class="tag" style="background:#f1f2f6;color:#9ca3af">垃圾</span>'}[x.status]||'');
   const nowS=nowLocalStr();
   c.innerHTML=`<div class="card">
@@ -449,8 +570,8 @@ async function viewInquiries(id,c){
       <button class="btn sm ghost" onclick="exportInquiries()">⬇ 导出 CSV</button>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px">${chips.map(([k,l,n])=>`<button class="btn sm ${f===k?'':'ghost'}" onclick="window._inqStatus='${k}';viewInquiries('inquiries',document.getElementById('content'))">${l} <b>${n}</b></button>`).join('')}</div>
-    <div class="hint">${ME.role==='agent'?'💡 客户从官网表单和智能客服留下的咨询都会汇总到这里，点击「详情」可查看完整需求、添加跟进记录并设置下次跟进时间。':'💡 点击「详情」查看完整需求、跟进记录与智能客服对话；支持导出 CSV。新询盘邮件提醒在「通知设置」中配置。'}</div>
-    ${items.length?`<div style="overflow-x:auto"><table style="margin-top:14px"><thead><tr><th>客户</th><th>联系方式</th><th>国家/市场</th><th>意向</th><th>来源</th><th>需求摘要</th><th>跟进</th><th>时间</th><th>状态</th><th>操作</th></tr></thead><tbody>
+    <div class="hint">${ME.role==='agent'?'💡 客户从官网表单和智能客服留下的咨询都会汇总到这里，点击「详情」可查看完整需求。':'💡 点击「详情」查看完整需求；状态与备注在这里维护，回复沟通走邮箱（新询盘邮件提醒在「通知设置」中配置）。'}</div>
+    ${items.length?`<div style="overflow-x:auto"><table class="wide" style="margin-top:14px"><thead><tr><th>客户</th><th>联系方式</th><th>国家/市场</th><th>意向</th><th>来源</th><th>需求摘要</th><th>时间</th><th>状态</th><th>操作</th></tr></thead><tbody>
     ${items.map(x=>{const due=x.next_follow_at&&x.next_follow_at<=nowS;return `<tr>
       <td><b>${esc(x.name)}</b>${x.company?'<br><span style="font-size:13px;color:#9a9eaa">'+esc(x.company)+'</span>':''}</td>
       <td>${esc(x.email)}${x.phone?'<br><span style="font-size:13px">'+esc(x.phone)+'</span>':''}</td>
@@ -458,7 +579,6 @@ async function viewInquiries(id,c){
       <td>${esc(x.topic||'-')}</td>
       <td><span class="tag" style="${x.gos_channel==='ai_chat'?'background:#e0f2fe;color:#0369a1':''}">${x.gos_channel==='ai_chat'?'智能客服':'官网表单'}</span></td>
       <td style="max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(x.message)}">${esc((x.message||'').slice(0,40))}</td>
-      <td>${x.assigned_to?'<div style="font-size:13px">👤 '+esc(x.assigned_to)+'</div>':''}${x.next_follow_at?'<div style="font-size:12.5px;color:'+(due?'#e05252':'#6b7085')+'">'+(due?'⏰ 已到期 ':'⏰ ')+esc(fmtDt(x.next_follow_at))+'</div>':''}${x.notes_count?'<div style="font-size:12.5px;color:#6b7085">📝 '+x.notes_count+' 条跟进</div>':''}${(!x.assigned_to&&!x.next_follow_at&&!x.notes_count)?'<span style="color:#b0b4bf">—</span>':''}</td>
       <td style="font-size:13px">${esc(fmtDt(x.created_at))}</td>
       <td>${stTag(x)}</td>
       <td style="white-space:nowrap"><button class="btn sm" onclick="openInquiry(${x.id})">详情</button>${ME.role==='agent'?'':` <button class="btn sm danger" onclick="delInquiry(${x.id})">删</button>`}</td></tr>`}).join('')}
@@ -466,7 +586,6 @@ async function viewInquiries(id,c){
   </div>`;
 }
 function showInquiries(status){window._inqStatus=status||'';navigate('inquiries')}
-async function setInquiryStatus(id,status){await api('/inquiries/'+id,{method:'PUT',body:JSON.stringify({status})});toast('状态已更新')}
 async function delInquiry(id){if(!confirm('删除这条询盘？'))return;await api('/inquiries/'+id,{method:'DELETE'});toast('已删除');viewInquiries('inquiries',document.getElementById('content'))}
 
 async function viewDashboard(id,c){
@@ -486,7 +605,7 @@ async function viewDashboard(id,c){
     {n:s.todayPv||0,l:'今日访问',sub:'访客 '+(s.todayUv||0)+' 人 · 近7天 '+(o.analytics?o.analytics.weekPv:0)+' 次',color:'#0891b2',bg:'#dcf5fb',ic:'analytics',fn:"navigate('analytics')"},
     {n:s.faqs,l:'常见问题',sub:'首页 FAQ 与 智能客服',color:'#d97706',bg:'#fff0d4',ic:'faqs',fn:"navigate('faqs')"}
   ];
-  const _kpis=ME.role==='agent'?kpis.filter(k=>k.l.indexOf('询盘')>=0):ME.role==='editor'?kpis.filter(k=>['新询盘','全部询盘'].indexOf(k.l)<0):kpis;
+  const _kpis=ME.role==='agent'?kpis.filter(k=>['新询盘','全部询盘'].indexOf(k.l)>=0):ME.role==='editor'?kpis.filter(k=>['已发布文章','页面文案','常见问题'].indexOf(k.l)>=0):kpis;
   const inqBadge=t=>({new:'<span style="display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;background:#fff0e6;color:#c2410c">新询盘</span>',read:'<span style="display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;background:#f1f2f6;color:#6b7280">已读</span>',replied:'<span style="display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;background:#e9f9ef;color:#15803d">已回复</span>',spam:'<span style="display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;background:#f1f2f6;color:#9ca3af">垃圾</span>'}[t]||'<span style="display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;background:#f1f2f6;color:#6b7280">'+esc(t)+'</span>');
   const artBadge=t=>({published:'<span style="display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;background:#e9f9ef;color:#15803d">已发布</span>',ai_only:'<span style="display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;background:#f0ecff;color:#6c3cff">仅AI可见</span>'}[t]||'<span style="display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;background:#f1f2f6;color:#6b7280">草稿</span>');
   const inqRows=(o.recentInquiries||[]).map(x=>`<div onclick="showInquiries('')" style="display:flex;align-items:center;gap:12px;padding:12px 6px;border-bottom:1px solid #f2f3f7;cursor:pointer">
@@ -514,12 +633,12 @@ async function viewDashboard(id,c){
     {t:'访问统计',d:'查看网站流量与询盘转化',fn:"navigate('analytics')",ic:ICONS.analytics,color:'#0891b2',bg:'#dcf5fb'},
     {t:'一键发布',d:'立即把最新内容同步到官网',fn:'publishSite()',ic:ICONS.media,color:'#db2777',bg:'#fde4f0'}
   ];
-  const _acts=ME.role==='agent'?acts.filter(a=>['查看询盘'].indexOf(a.t)>=0):ME.role==='editor'?acts.filter(a=>['写新文章','编辑页面文案','SEO 与 GEO','官网外观','访问统计','一键发布'].indexOf(a.t)>=0):acts;
+  const _acts=ME.role==='agent'?acts.filter(a=>['查看询盘'].indexOf(a.t)>=0):ME.role==='editor'?acts.filter(a=>['写新文章','编辑页面文案'].indexOf(a.t)>=0):acts;
   c.innerHTML=`
     <div class="card" style="margin-bottom:18px;background:linear-gradient(115deg,#f5f1ff 0%,#ffffff 62%);border-color:#e8e1ff;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
       <div>
         <div style="font-size:23px;font-weight:700;letter-spacing:-.02em;color:#1d1f27">${greet} 👋</div>
-        <div style="font-size:14.5px;color:#6b7085;margin-top:6px">${dateStr} · 欢迎回到官网内容管理后台，今天也来看看有没有新询盘吧。</div>
+        <div style="font-size:14.5px;color:#6b7085;margin-top:6px">${dateStr} · ${ME.role==='agent'?'欢迎回到官网客服工作台，今天也来看看有没有新询盘吧。':ME.role==='editor'?'欢迎回到官网内容管理后台，开始今天的文章与页面内容更新吧。':'欢迎回到官网内容管理后台，今天也来看看有没有新询盘吧。'}</div>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         ${ME.role!=='agent'?'<button class="btn" onclick="editArticle()">+ 写新文章</button>':''}
@@ -532,8 +651,8 @@ async function viewDashboard(id,c){
         <div style="min-width:0"><div style="font-size:29.5px;font-weight:700;line-height:1.15;color:${k.color};letter-spacing:-.03em">${k.n}</div><div style="font-size:14.5px;font-weight:600;color:#1d1f27;margin-top:2px">${k.l}</div><div style="font-size:12.5px;color:#9a9eaa;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${k.sub}</div></div>
       </div>`).join('')}
     </div>
-    ${(cs&&ME.role!=='editor')?`<div class="card" style="margin-bottom:18px;border:1px solid #dbeafe;background:linear-gradient(115deg,#eff6ff 0%,#ffffff 62%);padding:16px 20px">
-      <div class="toolbar" style="margin-bottom:12px"><div style="display:flex;align-items:center;gap:10px"><h2 style="margin:0">智能客服</h2>${cs.needsHuman>0?`<span style="background:#fee2e2;color:#b91c1c;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px">${cs.needsHuman} 个待人工响应</span>`:'<span style="background:#dcfce7;color:#15803d;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px">运行正常</span>'}</div><div class="spacer"></div><button class="btn sm ghost" onclick="openSmartCs('chats')">进入会话管理 →</button><button class="btn sm ghost" onclick="openSmartCs('kb')">知识库 →</button></div>
+    ${(cs&&SITE.features.smartCs&&ME.role!=='editor')?`<div class="card" style="margin-bottom:18px;border:1px solid #dbeafe;background:linear-gradient(115deg,#eff6ff 0%,#ffffff 62%);padding:16px 20px">
+      <div class="toolbar" style="margin-bottom:12px"><div style="display:flex;align-items:center;gap:10px"><h2 style="margin:0">智能客服</h2>${cs.needsHuman>0?`<span style="background:#fee2e2;color:#b91c1c;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px">${cs.needsHuman} 个待人工响应</span>`:'<span style="background:#dcfce7;color:#15803d;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px">运行正常</span>'}</div><div class="spacer"></div><button class="btn sm ghost" onclick="openSmartCs('chats')">进入会话管理 →</button>${ME.role==='admin'?`<button class="btn sm ghost" onclick="openSmartCs('kb')">知识库 →</button>`:''}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px">
         ${[
           {n:cs.needsHuman,l:'待人工响应',c:cs.needsHuman>0?'#e11d48':'#1d1f27',sub:'客户等待人工接管',fn:"gotoNeedsHuman()"},
@@ -545,18 +664,18 @@ async function viewDashboard(id,c){
         ].map(x=>`<div onclick="${x.fn}" style="cursor:pointer;border:1px solid #e6eefc;border-radius:10px;padding:11px 12px;background:#fff" onmouseover="this.style.borderColor='#bfdbfe'" onmouseout="this.style.borderColor='#e6eefc'"><div style="font-size:25.5px;font-weight:700;color:${x.c};line-height:1.1">${x.n??0}</div><div style="font-size:14px;font-weight:600;color:#1d1f27;margin-top:4px">${x.l}</div><div style="font-size:12px;color:#9a9eaa;margin-top:2px">${x.sub}</div></div>`).join('')}
       </div>
     </div>`:''}
-    ${(o.analytics&&ME.role!=='agent')?`<div class="card" style="margin-bottom:18px;border:1px solid #cffafe;background:linear-gradient(115deg,#ecfeff 0%,#ffffff 62%);padding:16px 20px">
+    ${(o.analytics&&ME.role==='admin')?`<div class="card" style="margin-bottom:18px;border:1px solid #cffafe;background:linear-gradient(115deg,#ecfeff 0%,#ffffff 62%);padding:16px 20px">
       <div class="toolbar" style="margin-bottom:12px"><div style="display:flex;align-items:center;gap:10px"><h2 style="margin:0">网站访问</h2><span style="font-size:12px;color:#0e7490">实时统计</span></div><div class="spacer"></div><button class="btn sm ghost" onclick="navigate('analytics')">查看完整报表 →</button></div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">
-        ${[['今日访问',o.analytics.todayPv,'访客 '+o.analytics.todayUv+' 人','#0891b2'],['近 7 天访问',o.analytics.weekPv,'访客 '+o.analytics.weekUv+' 人','#2563eb'],['热门页面',(o.analytics.topPages&&o.analytics.topPages[0])?o.analytics.topPages[0].pv:0,(o.analytics.topPages&&o.analytics.topPages[0])?String(o.analytics.topPages[0].path).slice(0,24):'暂无数据','#6c3cff']].map(([l,n,sub,c])=>`<div onclick="navigate('analytics')" style="cursor:pointer;border:1px solid #e0f2fe;border-radius:10px;padding:11px 12px;background:#fff"><div style="font-size:23px;font-weight:700;color:${c};line-height:1.1">${n}</div><div style="font-size:13px;font-weight:600;margin-top:4px">${l}</div><div style="font-size:11.5px;color:#8a8fa3;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(sub)}</div></div>`).join('')}
+        ${[['今日访问',o.analytics.todayPv,'访客 '+o.analytics.todayUv+' 人','#0891b2'],['近 7 天访问',o.analytics.weekPv,'访客 '+o.analytics.weekUv+' 人','#2563eb'],['热门页面',(o.analytics.topPages&&o.analytics.topPages[0])?o.analytics.topPages[0].pv:0,(o.analytics.topPages&&o.analytics.topPages[0])?String(o.analytics.topPages[0].title||o.analytics.topPages[0].path).slice(0,24):'暂无数据','#6c3cff']].map(([l,n,sub,c])=>`<div onclick="navigate('analytics')" style="cursor:pointer;border:1px solid #e0f2fe;border-radius:10px;padding:11px 12px;background:#fff"><div style="font-size:23px;font-weight:700;color:${c};line-height:1.1">${n}</div><div style="font-size:13px;font-weight:600;margin-top:4px">${l}</div><div style="font-size:11.5px;color:#8a8fa3;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(sub)}</div></div>`).join('')}
       </div>
     </div>`:''}
-    ${((s.newInquiries>0&&ME.role!=='editor')||(s.drafts>0&&ME.role!=='agent')||(cs&&cs.needsHuman>0&&ME.role!=='editor')||(s.followDue>0&&ME.role!=='editor'))?`<div class="card" style="margin-bottom:18px;padding:14px 20px;border-left:4px solid #f59e0b;background:#fffdf7;display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+    ${((s.newInquiries>0&&ME.role!=='editor')||(s.drafts>0&&ME.role!=='agent')||(cs&&SITE.features.smartCs&&cs.needsHuman>0&&ME.role!=='editor')||(s.followDue>0&&ME.role!=='editor'))?`<div class="card" style="margin-bottom:18px;padding:14px 20px;border-left:4px solid #f59e0b;background:#fffdf7;display:flex;align-items:center;gap:14px;flex-wrap:wrap">
       <div style="width:34px;height:34px;border-radius:50%;background:#fff3dc;color:#b45309;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none">!</div>
       <div style="flex:1;min-width:240px;font-size:14.5px;color:#7c4a03;line-height:1.9">
         ${(s.newInquiries>0&&ME.role!=='editor')?`<div>有 <b>${s.newInquiries}</b> 条新询盘待查看，建议尽快跟进。 <span onclick="showInquiries('new')" style="cursor:pointer;font-weight:600;color:#b45309;text-decoration:underline">去查看 →</span></div>`:''}
         ${(s.followDue>0&&ME.role!=='editor')?`<div>有 <b>${s.followDue}</b> 条询盘已到跟进时间，记得回访客户。 <span onclick="showInquiries('')" style="cursor:pointer;font-weight:600;color:#b45309;text-decoration:underline">去跟进 →</span></div>`:''}
-        ${(cs&&cs.needsHuman>0&&ME.role!=='editor')?`<div>智能客服有 <b>${cs.needsHuman}</b> 个会话等待人工接管（未读待回复），请及时处理。 <span onclick="gotoNeedsHuman()" style="cursor:pointer;font-weight:600;color:#b45309;text-decoration:underline">去处理 →</span></div>`:''}
+        ${(cs&&SITE.features.smartCs&&cs.needsHuman>0&&ME.role!=='editor')?`<div>智能客服有 <b>${cs.needsHuman}</b> 个会话等待人工接管（未读待回复），请及时处理。 <span onclick="gotoNeedsHuman()" style="cursor:pointer;font-weight:600;color:#b45309;text-decoration:underline">去处理 →</span></div>`:''}
         ${(s.drafts>0&&ME.role!=='agent')?`<div>有 <b>${s.drafts}</b> 篇文章还是草稿状态。 <span onclick="showArticles('draft')" style="cursor:pointer;font-weight:600;color:#b45309;text-decoration:underline">去看看 →</span></div>`:''}
       </div>
     </div>`:''}
@@ -570,7 +689,7 @@ async function viewDashboard(id,c){
         ${artRows||`<div class="empty" style="padding:36px 16px"><div style="font-size:31px;margin-bottom:8px;opacity:.75">📝</div><div>还没有文章，点击右上角「写新文章」开始创作</div></div>`}
       </div>`:''}
     </div>
-    <div class="grid2">
+    <div class="grid2"${ME.role==='agent'?' style="grid-template-columns:1fr"':''}>
       <div class="card" style="margin-bottom:0">
         <div class="toolbar" style="margin-bottom:10px"><h2 style="margin:0">快捷操作</h2><span style="font-size:13px;color:#9a9eaa">点开就能改</span></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -580,71 +699,185 @@ async function viewDashboard(id,c){
           </div>`).join('')}
         </div>
       </div>
-      <div class="card" style="margin-bottom:0">
+      ${ME.role==='agent'?'':`<div class="card" style="margin-bottom:0">
         <h2>站点信息</h2>
         <div class="kv" style="margin-top:4px">
-          <span>前台官网</span><b><a href="https://aeline.nbshunyikeji.com/" target="_blank" style="color:var(--primary);text-decoration:none;font-weight:600">aeline.nbshunyikeji.com ↗</a></b>
+          <span>前台官网</span><b><a id="siteLink" href="#" target="_blank" rel="noopener" style="color:var(--primary);text-decoration:none;font-weight:600"></a></b>
           <span>最近文章更新</span><b>${fmt(o.lastPublish)}</b>
           <span>内容同步</span><b>保存并发布后同步官网</b>
         </div>
-        <div class="hint" style="margin-top:14px;line-height:1.9;margin-bottom:0">💡 改完文章、页面文案或 FAQ 后，点「一键发布」立即生成静态站；状态为「定时发布」的文章到点后会自动上线。客户通过官网表单提交的询盘会实时显示在本页面与「询盘管理」中。</div>
-      </div>
+        <div class="hint" style="margin-top:14px;line-height:1.9;margin-bottom:0">${ME.role==='editor'?'💡 改完文章、页面文案或 FAQ 后保存即可同步官网；状态为「定时发布」的文章到点后会自动上线。':'💡 改完文章、页面文案或 FAQ 后，点「一键发布」立即生成静态站；状态为「定时发布」的文章到点后会自动上线。客户通过官网表单提交的询盘会实时显示在本页面与「询盘管理」中。'}</div>
+      </div>`}
     </div>`;
+  try{const sl=document.getElementById('siteLink');if(sl){if(SITE.url){sl.href=SITE.url;sl.textContent=SITE.url.replace(/^https?:\/\//,'')+' ↗';}else{sl.textContent='未配置站点网址';sl.removeAttribute('href');}}}catch(e){}
 }
 async function publishSite(){
   if(!confirm('确认立即发布静态站？'))return;
-  try{await api('/publish',{method:'POST',body:'{}'});toast('发布完成');viewDashboard('dashboard',document.getElementById('content'))}
+  const btn=document.getElementById('topPublish'); if(btn){ btn.disabled=true; btn.textContent='发布中…'; }
+  try{const r=await api('/publish',{method:'POST',body:'{}'});toast(r.message||'发布完成'); if(current==='dashboard') viewDashboard('dashboard',document.getElementById('content')); }
   catch(e){toast('发布失败：'+e.message)}
+  finally{ if(btn){ btn.disabled=false; btn.textContent='发布'; } }
 }
 
+function _pLineItems(v){ return String(v||'').split(/\n/).map(x=>x.trim()).filter(Boolean); }
+let _prodCache=[], _prodCats=[];
 async function viewProducts(id,c){
-  const d=await api('/products'); const items=d.items||[];
-  c.innerHTML=`<div class="card"><div class="toolbar" style="flex-wrap:wrap;gap:10px"><h2 style="margin:0">产品管理 (${items.length})</h2><div class="spacer"></div><a class="btn sm ghost" href="https://aeline.nbshunyikeji.com/jw-pages/products.html" target="_blank" style="text-decoration:none">查看产品中心 ↗</a><button class="btn" onclick="productModal()">+ 新建产品</button></div>
-  <div class="hint">产品发布后自动生成产品中心页 <code>/jw-pages/products.html</code> 与每个产品详情页，带 Product 结构化数据；详情页「立即询价」会跳到联系页并预填产品名。</div>
-  ${items.length?`<div style="overflow-x:auto"><table style="margin-top:14px"><thead><tr><th>产品</th><th>分类</th><th>状态</th><th>排序</th><th>更新时间</th><th>操作</th></tr></thead><tbody>
-  ${items.map(p=>`<tr><td><b>${esc(p.name)}</b><br><span style="font-size:12.5px;color:#9a9eaa">product-${esc(p.slug)}.html</span></td><td>${esc(p.category||'-')}</td><td><span class="tag ${p.status==='draft'?'draft':'pub'}">${p.status==='draft'?'草稿':'已发布'}</span></td><td>${p.sort||0}</td><td>${esc(fmtDt(p.updated_at))}</td><td style="white-space:nowrap"><button class="btn sm ghost" onclick="productModal(${p.id})">编辑</button> <a class="btn sm ghost" href="https://aeline.nbshunyikeji.com/jw-pages/product-${esc(p.slug)}.html" target="_blank" style="text-decoration:none">查看 ↗</a> <button class="btn sm danger" onclick="delProduct(${p.id})">删</button></td></tr>`).join('')}
-  </tbody></table></div>`:'<div class="empty" style="padding:40px;text-align:center;color:#9a9eaa">还没有产品，点击右上角「新建产品」创建第一个产品页</div>'}</div>`;
+  const [d,cd]=await Promise.all([api('/products'), api('/product-categories')]);
+  _prodCache=d.items||[]; _prodCats=cd.items||[];
+  const f=window._prodCat||'', q=(window._prodQ||'').toLowerCase(), st=window._prodStatus||'';
+  let items=_prodCache.filter(p=>!f||p.category===f).filter(p=>!st||p.status===st).filter(p=>!q||((p.name||'')+' '+(p.sku||'')+' '+(p.model||'')+' '+(p.brand||'')+' '+(p.summary||'')).toLowerCase().includes(q));
+  const cats=[...new Set(_prodCache.map(p=>p.category).filter(Boolean))];
+  const nSt=x=>_prodCache.filter(p=>p.status===x).length;
+  c.innerHTML=`<div class="card"><div class="toolbar" style="flex-wrap:wrap;gap:10px"><h2 style="margin:0">产品管理 (${items.length}${(f||q||st)?'/'+_prodCache.length:''})</h2><div class="spacer"></div>
+    <select style="width:auto;min-width:120px" onchange="window._prodCat=this.value;viewProducts('products',document.getElementById('content'))"><option value="">全部分类</option>${cats.map(x=>`<option ${f===x?'selected':''}>${esc(x)}</option>`).join('')}</select>
+    <select style="width:auto;min-width:110px" onchange="window._prodStatus=this.value;viewProducts('products',document.getElementById('content'))"><option value="">全部状态</option><option value="published" ${st==='published'?'selected':''}>已发布 ${nSt('published')}</option><option value="draft" ${st==='draft'?'selected':''}>草稿 ${nSt('draft')}</option></select>
+    <input placeholder="搜索名称 / 型号 / SKU / 品牌…" style="max-width:210px" value="${esc(window._prodQ||'')}" oninput="window._prodQ=this.value;clearTimeout(window._pqT);window._pqT=setTimeout(()=>{viewProducts('products',document.getElementById('content'))},300)">
+    <button class="btn sm ghost" onclick="bulkProducts('publish')">批量发布</button><button class="btn sm ghost" onclick="bulkProducts('draft')">转草稿</button><button class="btn sm ghost" onclick="bulkProducts('recommend')">设为推荐</button><button class="btn sm danger" onclick="bulkProducts('delete')">批量删除</button>
+    <button class="btn" onclick="productModal()">+ 新建产品</button></div>
+  <div class="hint">产品数据保存在后台，供「产品列表页 / 产品详情页 / 分类页 / 询价表单」使用（模板清单 <code>products</code> 声明后生效）。勾选多行可批量操作；修改后点顶部「发布」重新生成静态页。</div>
+  ${items.length?`<div style="overflow-x:auto"><table class="wide" style="margin-top:14px"><thead><tr><th style="width:28px"><input type="checkbox" onclick="document.querySelectorAll('.prod-ck').forEach(x=>x.checked=this.checked)"></th><th>产品</th><th>分类</th><th>型号 / SKU</th><th>状态</th><th>推荐</th><th>排序</th><th>更新时间</th><th>操作</th></tr></thead><tbody>
+  ${items.map(p=>`<tr><td><input type="checkbox" class="prod-ck" value="${p.id}"></td><td>${p.image?`<img src="${esc(mediaSrc(p.image))}" style="width:44px;height:44px;object-fit:cover;border-radius:8px;vertical-align:middle;margin-right:8px">`:''}<b>${esc(p.name)}</b><br><span style="font-size:12.5px;color:#9a9eaa">${esc(p.slug||'')}</span></td><td>${esc(p.category||'-')}${p.subcategory?' / '+esc(p.subcategory):''}</td><td>${esc(p.model||'-')}${p.sku?' · '+esc(p.sku):''}</td><td><span class="tag ${p.status==='draft'?'draft':'published'}">${p.status==='draft'?'草稿':'已发布'}</span></td><td>${Number(p.recommend)?'★':''}</td><td>${p.sort||0}</td><td>${fmtDt(p.updated_at)}</td><td><button class="btn sm ghost" onclick="productModal(${p.id})">编辑</button> <button class="btn sm ghost" onclick="dupProduct(${p.id})">复制</button> <button class="btn sm danger" onclick="delProduct(${p.id})">删</button></td></tr>`).join('')}
+  </tbody></table></div>`:'<div class="empty" style="padding:40px;text-align:center;color:#9a9eaa">还没有产品，点击右上角「新建产品」创建第一个产品</div>'}</div>`;
+}
+async function bulkProducts(action){
+  const ids=[...document.querySelectorAll('.prod-ck:checked')].map(x=>Number(x.value));
+  if(!ids.length){toast('请先勾选产品');return}
+  if(action==='delete'&&!confirm(`确定删除选中的 ${ids.length} 个产品？`)) return;
+  try{ await api('/products/bulk',{method:'POST',body:JSON.stringify({ids,action})}); toast('操作完成'); viewProducts('products',document.getElementById('content')); }catch(e){ toast(e.message); }
+}
+function pmUpload(fieldId,hiddenId){
+  const fi=document.getElementById(fieldId); if(!fi||!fi.files.length) return;
+  const fd=new FormData(); fd.append('file',fi.files[0]);
+  toast('正在上传…');
+  fetch(API+'/upload',{method:'POST',headers:{'Authorization':'Bearer '+token},body:fd}).then(r=>r.json()).then(d=>{
+    if(d.error){toast(d.error);return}
+    const h=document.getElementById(hiddenId); const prev=document.getElementById(hiddenId+'_prev');
+    if(h){ h.value = h.value ? (h.value+'\n'+d.url) : d.url; }
+    if(prev){ prev.insertAdjacentHTML('beforeend',`<img src="${esc(mediaSrc(d.url))}" style="width:54px;height:54px;object-fit:cover;border-radius:8px;border:1px solid var(--border)">`); }
+    toast('已上传');
+  }).catch(e=>toast(e.message));
 }
 async function productModal(id){
   const p=id?await api('/products/'+id):{};
+  const catOpts=_prodCats.map(x=>`<option value="${esc(x.name)}" ${p.category===x.name?'selected':''}>${esc(x.name)}</option>`).join('');
+  const g=String(p.gallery||'').split(/\n/).filter(Boolean);
   document.querySelectorAll('.modal-mask').forEach(x=>x.remove());
   const m=document.createElement('div'); m.className='modal-mask';
-  m.innerHTML=`<div class="modal" style="max-width:780px;width:92vw;max-height:90vh;overflow:auto"><button class="modal-x" onclick="this.closest('.modal-mask').remove()">×</button><h2>${id?'编辑产品':'新建产品'}</h2>
-    <div class="form-row"><div><label>产品名称 *</label><input id="p_name" value="${esc(p.name||'')}"></div><div><label>分类</label><input id="p_category" value="${esc(p.category||'')}" placeholder="如：出海服务 / 数字化方案"></div></div>
-    <div class="form-row"><div><label>网址标识（留空自动生成）</label><input id="p_slug" value="${esc(p.slug||'')}" placeholder="英文小写，如 overseas-marketing"></div><div><label>排序（越小越靠前）</label><input id="p_sort" type="number" value="${p.sort||0}"></div></div>
+  m.innerHTML=`<div class="modal" style="max-width:860px;width:94vw;max-height:92vh;overflow:auto"><button class="modal-x" onclick="this.closest('.modal-mask').remove()">×</button><h2>${id?'编辑产品':'新建产品'}</h2>
+    <div class="form-row"><div><label>产品名称 *</label><input id="p_name" value="${esc(p.name||'')}"></div><div><label>分类</label><select id="p_category"><option value="">未分类</option>${catOpts}${p.category&&!_prodCats.some(x=>x.name===p.category)?`<option value="${esc(p.category)}" selected>${esc(p.category)}</option>`:''}</select></div></div>
+    <div class="form-row"><div><label>临时新分类名（选填，填写后优先于上面的分类）</label><input id="p_category_new" placeholder="例如：Outdoor Lighting"></div><div></div></div>
+    <div class="form-row"><div><label>子分类</label><input id="p_subcategory" value="${esc(p.subcategory||'')}"></div><div><label>品牌</label><input id="p_brand" value="${esc(p.brand||'')}"></div></div>
+    <div class="form-row"><div><label>型号</label><input id="p_model" value="${esc(p.model||'')}"></div><div><label>SKU / 编码</label><input id="p_sku" value="${esc(p.sku||'')}"></div></div>
+    <div class="form-row"><div><label>价格（选填，可在设置里开启展示）</label><input id="p_price" value="${esc(p.price||'')}" placeholder="例如 12.50 或 面议"></div><div><label>起订量 MOQ</label><input id="p_moq" value="${esc(p.moq||'')}" placeholder="例如 500 pcs"></div></div>
+    <label>网址标识（留空自动生成）</label><input id="p_slug" value="${esc(p.slug||'')}" placeholder="英文小写，如 led-flood-light-100w">
     <label>摘要（列表与详情页顶部展示）</label><textarea id="p_summary" rows="2">${esc(p.summary||'')}</textarea>
     <label>产品详情（每行一段）</label><textarea id="p_description" rows="4">${esc(p.description||'')}</textarea>
-    <div class="form-row"><div><label>核心特点（每行一条）</label><textarea id="p_features" rows="3">${esc(p.features||'')}</textarea></div><div><label>规格参数（每行：名称|值）</label><textarea id="p_specs" rows="3" placeholder="适用市场|欧美 / 东南亚&#10;交付周期|2-4 周">${esc(p.specs||'')}</textarea></div></div>
-    <label>产品图片 URL</label><div style="display:flex;gap:10px"><input id="p_image" value="${esc(p.image||'')}" placeholder="https://aeline.nbshunyikeji.com/cms-uploads/xxx.jpg"><input type="file" id="p_file" accept="image/*" style="display:none" onchange="uploadProductImage()"><button class="btn sm ghost" type="button" onclick="document.getElementById('p_file').click()">上传图片</button></div>
-    <label>产品资料 PDF 链接（可选）</label><input id="p_pdf" value="${esc(p.pdf||'')}" placeholder="https://...">
-    <div class="form-row"><div><label>状态</label><select id="p_status"><option value="published" ${p.status!=='draft'?'selected':''}>发布（生成页面）</option><option value="draft" ${p.status==='draft'?'selected':''}>草稿（不生成页面）</option></select></div><div><label>SEO 标题（留空用产品名）</label><input id="p_seo_title" value="${esc(p.seo_title||'')}"></div></div>
-    <label>SEO 描述（留空用摘要）</label><input id="p_seo_desc" value="${esc(p.seo_description||'')}">
-    <div class="actions"><button class="btn ghost" onclick="this.closest('.modal-mask').remove()">取消</button><button class="btn" onclick="saveProduct(${id||0})">保存并生成页面</button></div></div>`;
+    <div class="form-row"><div><label>核心卖点（每行一条）</label><textarea id="p_features" rows="3">${esc(p.features||'')}</textarea></div><div><label>规格参数（每行：名称|值）</label><textarea id="p_specs" rows="3" placeholder="功率|100W&#10;电压|AC 100-277V">${esc(p.specs||'')}</textarea></div></div>
+    <div class="form-row"><div><label>应用场景 / 行业</label><textarea id="p_applications" rows="2">${esc(p.applications||'')}</textarea></div><div><label>认证（CE / UL / RoHS…）</label><input id="p_certifications" value="${esc(p.certifications||'')}"></div></div>
+    <div class="form-row"><div><label>定制选项</label><input id="p_custom_options" value="${esc(p.custom_options||'')}" placeholder="OEM / ODM / 颜色 / 包装 / LOGO"></div><div><label>标签（逗号分隔）</label><input id="p_tags" value="${esc(p.tags||'')}"></div></div>
+    <label>主图</label><div class="file-row"><input id="p_image" value="${esc(p.image||'')}" placeholder="图片地址（上传后自动填入）"><input type="file" id="p_file" accept="image/*" style="display:none" onchange="pmUpload('p_file','p_image')"><button class="btn sm ghost" type="button" onclick="document.getElementById('p_file').click()">上传主图</button></div><div id="p_image_prev" class="thumb-strip">${p.image?`<img src="${esc(mediaSrc(p.image))}" style="width:54px;height:54px;object-fit:cover;border-radius:8px;margin-top:6px;border:1px solid var(--border)">`:''}</div>
+    <label>图库（每行一个图片地址）</label><textarea id="p_gallery" rows="3">${esc(g.join('\n'))}</textarea><div id="p_gallery_prev" class="thumb-strip">${g.map(x=>`<img src="${esc(mediaSrc(x))}" style="width:54px;height:54px;object-fit:cover;border-radius:8px;border:1px solid var(--border)">`).join('')}</div>
+    <input type="file" id="p_gfile" accept="image/*" style="display:none" onchange="pmUpload('p_gfile','p_gallery')"><button class="btn sm ghost" type="button" onclick="document.getElementById('p_gfile').click()">上传图库图片</button>
+    <div class="form-row"><div><label>资料 PDF 链接（选填）</label><input id="p_pdf" value="${esc(p.pdf||'')}"></div><div><label>视频链接（YouTube / Vimeo / 直链，选填）</label><input id="p_video" value="${esc(p.video||'')}"></div></div>
+    <div class="form-row"><div><label>状态</label><select id="p_status"><option value="published" ${p.status!=='draft'?'selected':''}>发布（生成页面）</option><option value="draft" ${p.status==='draft'?'selected':''}>草稿（不生成）</option></select></div><div><label>排序（越小越靠前）</label><input id="p_sort" type="number" value="${p.sort||0}"></div><div><label>推荐产品</label><select id="p_recommend"><option value="0" ${!Number(p.recommend)?'selected':''}>否</option><option value="1" ${Number(p.recommend)?'selected':''}>是（可做首页/推荐位）</option></select></div></div>
+    <div class="form-row"><div><label>SEO 标题（留空自动用名称）</label><input id="p_seo_title" value="${esc(p.seo_title||'')}"></div><div><label>SEO 关键词（留空自动生成）</label><input id="p_keywords" value="${esc(p.keywords||'')}"></div></div>
+    <div class="form-row"><div><label>SEO 描述（留空用摘要）</label><input id="p_seo_desc" value="${esc(p.seo_description||'')}"></div><div><label>GEO / AI 摘要（可留空）</label><input id="p_geo" value="${esc(p.geo_description||'')}"></div></div>
+    <div class="actions modal-save"><button class="btn ghost" onclick="this.closest('.modal-mask').remove()">取消</button><button class="btn" onclick="saveProduct(${id||0})">保存产品</button></div></div>`;
   document.body.appendChild(m);
 }
-async function uploadProductImage(){
-  const fi=document.getElementById('p_file'); if(!fi.files.length) return;
-  const fd=new FormData(); fd.append('file',fi.files[0]);
-  try{ const r=await fetch(API+'/upload',{method:'POST',headers:{'Authorization':'Bearer '+token},body:fd}); const d=await r.json(); if(d.error){toast(d.error);return} document.getElementById('p_image').value=d.url; toast('图片已上传'); }catch(e){ toast('上传失败：'+e.message); }
-}
 async function saveProduct(id){
-  const g=x=>document.getElementById(x).value.trim();
-  const body={name:g('p_name'),category:g('p_category'),slug:g('p_slug'),sort:parseInt(g('p_sort'))||0,summary:g('p_summary'),description:document.getElementById('p_description').value,features:document.getElementById('p_features').value,specs:document.getElementById('p_specs').value,image:g('p_image'),pdf:g('p_pdf'),status:g('p_status'),seo_title:g('p_seo_title'),seo_description:g('p_seo_desc')};
+  const g=x=>{const el=document.getElementById(x);return el?el.value.trim():''};
+  const body={name:g('p_name'),category:g('p_category_new')||g('p_category'),subcategory:g('p_subcategory'),brand:g('p_brand'),model:g('p_model'),sku:g('p_sku'),price:g('p_price'),moq:g('p_moq'),slug:g('p_slug'),summary:g('p_summary'),description:document.getElementById('p_description').value,features:document.getElementById('p_features').value,specs:document.getElementById('p_specs').value,applications:document.getElementById('p_applications').value,certifications:g('p_certifications'),custom_options:g('p_custom_options'),tags:g('p_tags'),image:g('p_image'),gallery:document.getElementById('p_gallery').value,pdf:g('p_pdf'),video:g('p_video'),status:g('p_status'),sort:parseInt(g('p_sort'))||0,recommend:g('p_recommend'),seo_title:g('p_seo_title'),keywords:g('p_keywords'),seo_description:g('p_seo_desc'),geo_description:g('p_geo')};
   if(!body.name){toast('请填写产品名称');return}
   try{
     if(id) await api('/products/'+id,{method:'PUT',body:JSON.stringify(body)}); else await api('/products',{method:'POST',body:JSON.stringify(body)});
-    toast('已保存，产品页已生成'); document.querySelectorAll('.modal-mask').forEach(x=>x.remove()); viewProducts('products',document.getElementById('content'));
+    toast('已保存，发布后生效'); document.querySelectorAll('.modal-mask').forEach(x=>x.remove()); viewProducts('products',document.getElementById('content'));
   }catch(e){ toast(e.message); }
 }
+async function dupProduct(id){
+  const p=await api('/products/'+id); const b=Object.assign({},p); delete b.id; delete b.slug; b.name=(p.name||'')+' 副本'; b.status='draft';
+  try{ await api('/products',{method:'POST',body:JSON.stringify(b)}); toast('已复制为草稿'); viewProducts('products',document.getElementById('content')); }catch(e){ toast(e.message); }
+}
 async function delProduct(id){
-  if(!confirm('删除这个产品及其静态页面？')) return;
+  if(!confirm('删除这个产品？')) return;
   try{ await api('/products/'+id,{method:'DELETE'}); toast('已删除'); viewProducts('products',document.getElementById('content')); }catch(e){ toast(e.message); }
+}
+// ---- 产品分类管理 ----
+async function viewProductCats(id,c){
+  const [d,pd]=await Promise.all([api('/product-categories'), api('/products')]);
+  const items=d.items||[]; const prods=pd.items||[];
+  const cnt=n=>prods.filter(p=>p.category===n).length;
+  c.innerHTML=`<div class="card"><div class="toolbar"><h2 style="margin:0">产品分类 (${items.length})</h2><div class="spacer"></div><button class="btn" onclick="catModal()">+ 新建分类</button></div>
+    <div class="hint">分类用于产品筛选、产品列表页的分类导航，以及模板声明 <code>products.category_template</code> 后生成的分类聚合页。分类名要与产品里的「分类」一致。</div>
+    ${items.length?`<table class="wide" style="margin-top:14px"><thead><tr><th>分类名称</th><th>网址标识</th><th>产品数</th><th>排序</th><th>状态</th><th>操作</th></tr></thead><tbody>
+    ${items.map(x=>`<tr><td><b>${esc(x.name)}</b>${x.description?`<br><span style="font-size:12.5px;color:#9a9eaa">${esc(x.description)}</span>`:''}</td><td>${esc(x.slug)}</td><td><a href="javascript:;" onclick="window._prodCat='${esc(x.name).replace(/'/g,"\\'")}';navigate('products')">${cnt(x.name)}</a></td><td>${x.sort||0}</td><td><span class="tag ${x.status==='draft'?'draft':'published'}">${x.status==='draft'?'隐藏':'启用'}</span></td><td><button class="btn sm ghost" onclick="catModal(${x.id})">编辑</button> <button class="btn sm danger" onclick="delCat(${x.id})">删</button></td></tr>`).join('')}
+    </tbody></table>`:'<div class="empty" style="padding:36px;text-align:center;color:#9a9eaa">还没有分类</div>'}</div>`;
+}
+async function catModal(id){
+  const x=id?await api('/product-categories/'+id):{};
+  document.querySelectorAll('.modal-mask').forEach(n=>n.remove());
+  const m=document.createElement('div'); m.className='modal-mask';
+  m.innerHTML=`<div class="modal" style="max-width:620px;width:92vw"><button class="modal-x" onclick="this.closest('.modal-mask').remove()">×</button><h2>${id?'编辑分类':'新建分类'}</h2>
+    <label>分类名称 *</label><input id="c_name" value="${esc(x.name||'')}">
+    <div class="form-row"><div><label>网址标识（留空自动生成）</label><input id="c_slug" value="${esc(x.slug||'')}"></div><div><label>排序</label><input id="c_sort" type="number" value="${x.sort||0}"></div></div>
+    <label>分类描述</label><textarea id="c_desc" rows="2">${esc(x.description||'')}</textarea>
+    <div class="form-row"><div><label>状态</label><select id="c_status"><option value="published" ${x.status!=='draft'?'selected':''}>启用</option><option value="draft" ${x.status==='draft'?'selected':''}>隐藏</option></select></div><div><label>SEO 标题</label><input id="c_seo_title" value="${esc(x.seo_title||'')}"></div></div>
+    <div class="actions"><button class="btn ghost" onclick="this.closest('.modal-mask').remove()">取消</button><button class="btn" onclick="saveCat(${id||0})">保存</button></div></div>`;
+  document.body.appendChild(m);
+}
+async function saveCat(id){
+  const g=x=>document.getElementById(x).value.trim();
+  const body={name:g('c_name'),slug:g('c_slug'),description:g('c_desc'),sort:parseInt(g('c_sort'))||0,status:g('c_status'),seo_title:g('c_seo_title')};
+  if(!body.name){toast('请填写分类名称');return}
+  try{ if(id) await api('/product-categories/'+id,{method:'PUT',body:JSON.stringify(body)}); else await api('/product-categories',{method:'POST',body:JSON.stringify(body)}); toast('已保存'); document.querySelectorAll('.modal-mask').forEach(n=>n.remove()); viewProductCats('productcats',document.getElementById('content')); }catch(e){ toast(e.message); }
+}
+async function delCat(id){
+  if(!confirm('删除这个分类？')) return;
+  try{ await api('/product-categories/'+id,{method:'DELETE'}); toast('已删除'); viewProductCats('productcats',document.getElementById('content')); }catch(e){ toast(e.message); }
+}
+// ---- 客户 / 案例管理 ----
+async function viewCustomers(id,c){
+  const d=await api('/customers'); const items=d.items||[];
+  c.innerHTML=`<div class="card"><div class="toolbar"><h2 style="margin:0">客户案例 (${items.length})</h2><div class="spacer"></div><button class="btn" onclick="customerModal()">+ 新建客户</button></div>
+    <div class="hint">用于 B2B 站「合作客户 / 成功案例 / 客户评价」板块：客户名称、Logo、行业、案例与证言都保存在这里，模板声明 <code>customers</code> 后可生成案例列表页与详情页。</div>
+    ${items.length?`<table class="wide" style="margin-top:14px"><thead><tr><th>客户</th><th>行业 / 地区</th><th>案例标题</th><th>状态</th><th>排序</th><th>操作</th></tr></thead><tbody>
+    ${items.map(x=>`<tr><td>${x.logo?`<img src="${esc(mediaSrc(x.logo))}" style="width:36px;height:36px;object-fit:contain;vertical-align:middle;margin-right:8px;border:1px solid var(--border);border-radius:6px;background:#fff">`:''}<b>${esc(x.name)}</b></td><td>${esc(x.industry||'-')}${x.region?' / '+esc(x.region):''}</td><td>${esc(x.case_title||'-')}</td><td><span class="tag ${x.status==='draft'?'draft':'published'}">${x.status==='draft'?'草稿':'已发布'}</span></td><td>${x.sort||0}</td><td><button class="btn sm ghost" onclick="customerModal(${x.id})">编辑</button> <button class="btn sm danger" onclick="delCustomer(${x.id})">删</button></td></tr>`).join('')}
+    </tbody></table>`:'<div class="empty" style="padding:36px;text-align:center;color:#9a9eaa">还没有客户/案例</div>'}</div>`;
+}
+async function customerModal(id){
+  const x=id?await api('/customers/'+id):{};
+  document.querySelectorAll('.modal-mask').forEach(n=>n.remove());
+  const m=document.createElement('div'); m.className='modal-mask';
+  m.innerHTML=`<div class="modal" style="max-width:760px;width:92vw"><button class="modal-x" onclick="this.closest('.modal-mask').remove()">×</button><h2>${id?'编辑客户':'新建客户'}</h2>
+    <div class="form-row"><div><label>客户名称 *</label><input id="cu_name" value="${esc(x.name||'')}"></div><div><label>行业</label><input id="cu_industry" value="${esc(x.industry||'')}" placeholder="如 新能源 / 照明工程"></div></div>
+    <div class="form-row"><div><label>地区 / 国家</label><input id="cu_region" value="${esc(x.region||'')}"></div><div><label>合作起始时间</label><input id="cu_since" value="${esc(x.cooperation_since||'')}" placeholder="如 2023"></div></div>
+    <label>客户 Logo</label><div class="file-row"><input id="cu_logo" value="${esc(x.logo||'')}"><input type="file" id="cu_lf" accept="image/*" style="display:none" onchange="pmUpload('cu_lf','cu_logo')"><button class="btn sm ghost" type="button" onclick="document.getElementById('cu_lf').click()">上传 Logo</button></div>
+    <div class="form-row"><div><label>官网</label><input id="cu_website" value="${esc(x.website||'')}"></div><div><label>联系人</label><input id="cu_contact_name" value="${esc(x.contact_name||'')}"></div></div>
+    <div class="form-row"><div><label>联系邮箱</label><input id="cu_contact_email" value="${esc(x.contact_email||'')}"></div><div><label>联系电话</label><input id="cu_contact_phone" value="${esc(x.contact_phone||'')}"></div></div>
+    <label>案例标题</label><input id="cu_case_title" value="${esc(x.case_title||'')}">
+    <label>案例摘要（列表卡片与 SEO）</label><textarea id="cu_case_summary" rows="2">${esc(x.case_summary||'')}</textarea>
+    <label>案例正文（每行一段）</label><textarea id="cu_case_body" rows="5">${esc(x.case_body||'')}</textarea>
+    <label>案例配图</label><div class="file-row"><input id="cu_case_image" value="${esc(x.case_image||'')}"><input type="file" id="cu_cf" accept="image/*" style="display:none" onchange="pmUpload('cu_cf','cu_case_image')"><button class="btn sm ghost" type="button" onclick="document.getElementById('cu_cf').click()">上传配图</button></div>
+    <label>客户评价 / 证言</label><textarea id="cu_testimonial" rows="2">${esc(x.testimonial||'')}</textarea>
+    <div class="form-row"><div><label>状态</label><select id="cu_status"><option value="published" ${x.status!=='draft'?'selected':''}>已发布</option><option value="draft" ${x.status==='draft'?'selected':''}>草稿</option></select></div><div><label>排序</label><input id="cu_sort" type="number" value="${x.sort||0}"></div></div>
+    <div class="actions"><button class="btn ghost" onclick="this.closest('.modal-mask').remove()">取消</button><button class="btn" onclick="saveCustomer(${id||0})">保存</button></div></div>`;
+  document.body.appendChild(m);
+}
+async function saveCustomer(id){
+  const g=x=>{const el=document.getElementById(x);return el?el.value.trim():''};
+  const body={name:g('cu_name'),industry:g('cu_industry'),region:g('cu_region'),cooperation_since:g('cu_since'),logo:g('cu_logo'),website:g('cu_website'),contact_name:g('cu_contact_name'),contact_email:g('cu_contact_email'),contact_phone:g('cu_contact_phone'),case_title:g('cu_case_title'),case_summary:g('cu_case_summary'),case_body:document.getElementById('cu_case_body').value,case_image:g('cu_case_image'),testimonial:g('cu_testimonial'),status:g('cu_status'),sort:parseInt(g('cu_sort'))||0};
+  if(!body.name){toast('请填写客户名称');return}
+  try{ if(id) await api('/customers/'+id,{method:'PUT',body:JSON.stringify(body)}); else await api('/customers',{method:'POST',body:JSON.stringify(body)}); toast('已保存'); document.querySelectorAll('.modal-mask').forEach(n=>n.remove()); viewCustomers('customers',document.getElementById('content')); }catch(e){ toast(e.message); }
+}
+async function delCustomer(id){
+  if(!confirm('删除这个客户？')) return;
+  try{ await api('/customers/'+id,{method:'DELETE'}); toast('已删除'); viewCustomers('customers',document.getElementById('content')); }catch(e){ toast(e.message); }
 }
 async function viewMedia(id,c){
   const d=await api('/media'); const items=d.items||[]; window._mediaItems=items;
   const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.round((n||0)/1024)+' KB';
   c.innerHTML=`<div class="card"><div class="toolbar"><h2 style="margin:0">媒体库 (${items.length})</h2><div class="spacer"></div><input type="file" id="mediaFile" accept="image/*" style="display:none" onchange="uploadMedia()"><button class="btn" onclick="document.getElementById('mediaFile').click()">+ 上传图片</button></div>
-  <div class="hint">上传的图片可用于文章首图、产品图片等；支持一键复制图片地址。图片会保存到官网 <code>/cms-uploads/</code> 目录。</div>
+  <div class="hint">上传的图片可用于文章首图、产品图片等；支持一键复制图片地址。图片保存在站点 <code>${esc(SITE.uploadUrlPath)}</code> 目录，发布时同步到前台。</div>
   ${items.length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;margin-top:16px">${items.map(m=>`<div style="border:1px solid var(--border);border-radius:12px;overflow:hidden;background:#fff"><div style="height:130px;background:#f3f4f8"><img src="${esc(m.url)}" alt="${esc(m.alt||'')}" style="width:100%;height:100%;object-fit:cover;display:block" loading="lazy"></div><div style="padding:10px 12px"><div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(m.original_name||m.filename)}">${esc(m.original_name||m.filename)}</div><div style="font-size:12px;color:#9a9eaa;margin-top:2px">${kb(m.size)} · ${esc((m.created_at||'').slice(0,10))}</div><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm ghost" onclick="copyText('${esc(m.url)}')">复制链接</button><button class="btn sm ghost" onclick="editMediaAlt(${m.id})">Alt</button><button class="btn sm danger" onclick="delMedia(${m.id})">删</button></div></div></div>`).join('')}</div>`:'<div class="empty" style="padding:40px;text-align:center;color:#9a9eaa">还没有上传图片，点击右上角上传</div>'}</div>`;
 }
 async function uploadMedia(){
@@ -662,38 +895,97 @@ async function delMedia(id){
   if(!confirm('删除这张图片？官网引用该图片的地方将无法显示。')) return;
   try{ await api('/media/'+id,{method:'DELETE'}); toast('已删除'); viewMedia('media',document.getElementById('content')); }catch(e){ toast(e.message); }
 }
+async function viewNotify(id,c){
+  const s=await api('/settings');
+  c.innerHTML=`<div class="card"><h2>邮箱通知（SMTP）</h2>
+    <div class="hint">配置 SMTP 后，新询盘到达、文章发布时可发送邮件通知；也可开启客户自动回复。</div>
+    <div class="form-row" style="margin-top:18px">
+      <div><label>SMTP 服务器</label><input id="m_host" value="${esc(s.smtp_host)}" placeholder="smtp.qq.com"></div>
+      <div><label>SMTP 端口</label><input id="m_port" value="${esc(s.smtp_port||'587')}" placeholder="587 或 465"></div>
+    </div>
+    <div class="form-row">
+      <div><label>SMTP 账号（发件邮箱）</label><input id="m_user" value="${esc(s.smtp_user)}" placeholder="you@qq.com"></div>
+      <div><label>SMTP 密码 / 授权码</label><input id="m_pass" type="password" value="${esc(s.smtp_password)}" placeholder="QQ邮箱用授权码"></div>
+    </div>
+    <label>通知接收邮箱（收新询盘与文章发布通知）</label><input id="m_notify" value="${esc(s.notify_email)}" placeholder="收件邮箱，留空则用发件账号">
+    <label style="display:flex;align-items:center;gap:8px;margin-top:16px"><input type="checkbox" id="m_onpublish" style="width:auto" ${s.mail_on_publish==='1'?'checked':''}> 发布文章时发送通知邮件</label>
+    <div class="actions" style="margin-top:20px">
+      <button class="btn ghost" onclick="saveMailConfig()">保存配置</button>
+      <button class="btn" onclick="sendTestMail()">📧 发送测试邮件</button>
+    </div>
+    <div class="hint" style="margin-top:16px"><b>常用 SMTP：</b>QQ邮箱 smtp.qq.com:587 或 465（授权码）· 163邮箱 smtp.163.com:465（授权码）· Gmail smtp.gmail.com:587 · 企业邮箱问服务商。<br>测试邮件发到「通知接收邮箱」，没填则发到发件账号。</div>
+  </div>
+  <div class="card"><h2>客户自动回复</h2>
+    <div class="hint">客户提交官网询盘后自动回复确认邮件（需先配置好上面的 SMTP）。可用变量：{{name}} 客户称呼、{{site_name}} 站点名、{{message}} 需求内容。</div>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:14px"><input type="checkbox" id="m_ar_en" style="width:auto" ${s.auto_reply_enabled==='1'?'checked':''}> 开启询盘自动回复</label>
+    <label>邮件主题</label><input id="m_ar_subject" value="${esc(s.auto_reply_subject||'感谢您的咨询 - {{site_name}}')}">
+    <label>邮件正文</label><textarea id="m_ar_body" rows="5">${esc(s.auto_reply_body||'')}</textarea>
+  </div>
+`;
+}
+async function saveMailConfig(){
+  const g=id=>document.getElementById(id).value;
+  const chk=id=>document.getElementById(id).checked?'1':'0';
+  const data={smtp_host:g('m_host'),smtp_port:g('m_port'),smtp_user:g('m_user'),smtp_password:g('m_pass'),notify_email:g('m_notify'),mail_on_publish:chk('m_onpublish'),auto_reply_enabled:chk('m_ar_en'),auto_reply_subject:g('m_ar_subject'),auto_reply_body:g('m_ar_body')};
+  await api('/email/settings',{method:'PUT',body:JSON.stringify(data)});toast('配置已保存');
+}
+async function sendTestMail(){
+  try{ await saveMailConfig(); }catch(e){}
+  const to=document.getElementById('m_notify').value||document.getElementById('m_user').value;
+  if(!to){toast('请先填发件账号或通知邮箱');return}
+  toast('正在发送测试邮件…');
+  try{ const r=await api('/email/test',{method:'POST',body:JSON.stringify({to})}); toast('✅ '+r.message+' → '+r.to); }catch(e){toast('❌ '+e.message)}
+}
+
 async function viewAnalytics(id,c){
   const days=window._anDays||14;
   const a=await api('/analytics?days='+days);
-  const maxPv=Math.max(1,...(a.trend||[]).map(t=>t.pv));
+  const tr=a.trend||[];
+  const maxPv=Math.max(1,...tr.map(t=>t.pv));
   const chLabel={direct:'直接访问',search:'搜索引擎',ai:'AI 搜索',social:'社交媒体',referral:'外部推荐',ads:'广告投放',email:'邮件营销',campaign:'营销活动'};
   const chColor={direct:'#6c3cff',search:'#2563eb',ai:'#0891b2',social:'#db2777',referral:'#d97706',ads:'#dc2626',email:'#0d9488',campaign:'#9333ea'};
   const totalCh=(a.channels||[]).reduce((s,x)=>s+x.pv,0)||1;
-  c.innerHTML=`<div class="toolbar" style="margin-bottom:14px;flex-wrap:wrap;gap:8px"><h2 style="margin:0">访问统计</h2><div class="spacer"></div>
-    ${[7,14,30].map(d=>`<button class="btn sm ${days===d?'':'ghost'}" onclick="window._anDays=${d};viewAnalytics('analytics',document.getElementById('content'))">近 ${d} 天</button>`).join('')}
-  </div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:16px">
-    ${[['今日访问',a.today.pv,'访客 '+a.today.uv+' 人','#6c3cff'],['昨日访问',a.yesterday.pv,'访客 '+a.yesterday.uv+' 人','#2563eb'],['近 7 天访问',a.week.pv,'访客 '+a.week.uv+' 人','#0891b2'],['近 30 天访问',a.month.pv,'访客 '+a.month.uv+' 人','#16a34a']].map(([l,n,sub,col])=>`<div class="stat" style="padding:18px 20px"><div style="font-size:27px;font-weight:700;color:${col};line-height:1.15">${n}</div><div style="font-size:14px;font-weight:600;margin-top:4px">${l}</div><div style="font-size:12.5px;color:#9a9eaa;margin-top:2px">${sub}</div></div>`).join('')}
-  </div>
-  <div class="card"><h2>访问趋势（近 ${days} 天）</h2>
-    <div style="display:flex;align-items:flex-end;gap:4px;height:180px;padding:10px 4px 0;overflow-x:auto">${(a.trend||[]).map(t=>`<div title="${t.date}：访问 ${t.pv} · 访客 ${t.uv}" style="flex:1;min-width:22px;display:flex;flex-direction:column;align-items:center;gap:4px"><div style="width:100%;max-width:34px;height:${Math.max(3,Math.round(t.pv/maxPv*130))}px;background:linear-gradient(180deg,#8b6bff,#6c3cff);border-radius:6px 6px 0 0;opacity:${t.pv?1:.25}"></div><div style="font-size:11px;color:#9a9eaa;white-space:nowrap">${t.date.slice(5)}</div></div>`).join('')}</div>
-    <div style="font-size:12.5px;color:#9a9eaa;margin-top:8px">共 ${a.trend.reduce((s,t)=>s+t.pv,0)} 次访问 · 柱状高度按当日访问量比例显示</div>
-  </div>
-  <div class="grid2">
-    <div class="card"><h2>热门页面（近 ${days} 天）</h2>${(a.pages||[]).length?`<div style="overflow-x:auto"><table><thead><tr><th>页面</th><th>访问</th><th>访客</th><th>询盘</th></tr></thead><tbody>${a.pages.map(p=>`<tr><td style="max-width:240px;overflow:hidden;text-overflow:ellipsis" title="${esc(p.path)}">${esc(p.path)}</td><td><b>${p.pv}</b></td><td>${p.uv}</td><td>${p.inquiries?('<b style="color:#16a34a">'+p.inquiries+'</b>'):'—'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">暂无访问数据，官网有访客访问后会自动统计</div>'}</div>
-    <div class="card"><h2>来源渠道（近 ${days} 天）</h2>${(a.channels||[]).length?`<div style="display:flex;flex-direction:column;gap:12px">${a.channels.map(ch=>`<div><div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px"><span>${chLabel[ch.channel]||ch.channel}</span><b>${ch.pv} 次 · ${Math.round(ch.pv/totalCh*100)}%</b></div><div style="height:8px;background:#f1f2f6;border-radius:99px;overflow:hidden"><div style="height:100%;width:${Math.round(ch.pv/totalCh*100)}%;background:${chColor[ch.channel]||'#6c3cff'};border-radius:99px"></div></div></div>`).join('')}</div>
-      ${(a.sources||[]).length?`<div style="margin-top:16px;font-size:13px;color:#6b7085;line-height:2">具体来源：${a.sources.map(s=>esc(s.source)+'（'+s.pv+'）').join(' · ')}</div>`:''}`:'<div class="empty">暂无来源数据</div>'}</div>
-  </div>
-  <div class="card"><h2>询盘转化</h2><div class="kv" style="grid-template-columns:140px 1fr"><span>累计询盘</span><b>${a.inquiries.total} 条</b><span>近 ${days} 天询盘</span><b>${a.inquiries.recent} 条</b><span>近 7 天访客→询盘</span><b>${a.inquiries.convRate}%</b></div><div class="hint" style="margin-top:12px">访问数据由官网统计脚本自动采集（已跳过搜索引擎爬虫与 AI 爬虫）；询盘按来源页面自动关联。</div></div>`;
+  const sumPv=tr.reduce((s,t)=>s+t.pv,0);
+  const peak=tr.reduce((m,t)=>t.pv>m.pv?t:m,{date:'-',pv:0});
+  const W=920,H=170,P=26;
+  const pts=tr.map((t,i)=>{const x=tr.length>1?(i/(tr.length-1))*(W-P*2)+P:W/2; const y=H-20-Math.round(t.pv/maxPv*(H-52)); return [Math.round(x*10)/10, Math.round(y*10)/10, t];});
+  const line=pts.map(p=>p[0]+','+p[1]).join(' ');
+  const area=P+' '+(H-20)+' '+line+' '+(W-P)+' '+(H-20);
+  const gridY=[0,.5,1].map(f=>Math.round(H-20-f*(H-52)));
+  const axis=tr.map((t,i)=>{ if(tr.length>10 && i%2) return ''; const p=pts[i]; return '<text x="'+p[0]+'" y="'+(H-2)+'" text-anchor="middle" font-size="11" fill="#9a9eaa">'+t.date.slice(5)+'</text>'; }).join('');
+  const peakIdx=tr.indexOf(peak);
+  const chHtml=(a.channels||[]).length?('<div style="display:flex;flex-direction:column;gap:14px">'+a.channels.map(ch=>'<div><div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:5px"><span>'+(chLabel[ch.channel]||ch.channel)+'</span><b>'+ch.pv+' 次 · '+Math.round(ch.pv/totalCh*100)+'%</b></div><div style="height:8px;background:#f1f2f6;border-radius:99px;overflow:hidden"><div style="height:100%;width:'+Math.round(ch.pv/totalCh*100)+'%;background:'+(chColor[ch.channel]||'#6c3cff')+';border-radius:99px"></div></div></div>').join('')+'</div>'+((a.sources||[]).length?'<div style="margin-top:16px;font-size:13px;color:#6b7085;line-height:2">具体来源：'+a.sources.map(s=>esc(s.source)+'（'+s.pv+'）').join(' · ')+'</div>':'')):'<div class="empty">暂无来源数据</div>';
+  const pagesHtml=(a.pages||[]).length?('<div style="overflow-x:auto"><table class="wide"><thead><tr><th>页面</th><th>访问</th><th>访客</th><th>询盘</th></tr></thead><tbody>'+a.pages.map(p=>'<tr><td style="max-width:260px;overflow:hidden;text-overflow:ellipsis" title="'+esc(p.path)+'">'+esc(p.title||p.path)+'</td><td><b>'+p.pv+'</b></td><td>'+p.uv+'</td><td>'+(p.inquiries?('<b style="color:#16a34a">'+p.inquiries+'</b>'):'—')+'</td></tr>').join('')+'</tbody></table></div>'):'<div class="empty">暂无访问数据，官网有访客访问后会自动统计</div>';
+  c.innerHTML='<div class="toolbar" style="margin-bottom:14px;flex-wrap:wrap;gap:8px"><h2 style="margin:0">访问统计</h2><div class="spacer"></div>'+
+    [7,14,30].map(d=>'<button class="btn sm '+(days===d?'':'ghost')+'" onclick="window._anDays='+d+';viewAnalytics(\'analytics\',document.getElementById(\'content\'))">近 '+d+' 天</button>').join('')+
+  '</div>'+
+  '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:16px">'+
+    [['今日访问',a.today.pv,'访客 '+a.today.uv+' 人','#6c3cff'],['昨日访问',a.yesterday.pv,'访客 '+a.yesterday.uv+' 人','#2563eb'],['近 7 天访问',a.week.pv,'访客 '+a.week.uv+' 人','#0891b2'],['近 30 天访问',a.month.pv,'访客 '+a.month.uv+' 人','#16a34a']].map(x=>'<div class="stat" style="padding:18px 20px"><div style="font-size:27px;font-weight:700;color:'+x[3]+';line-height:1.15">'+x[1]+'</div><div style="font-size:14px;font-weight:600;margin-top:4px">'+x[0]+'</div><div style="font-size:12.5px;color:#9a9eaa;margin-top:2px">'+x[2]+'</div></div>').join('')+
+  '</div>'+
+  '<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px"><h2 style="margin:0">访问趋势（近 '+days+' 天）</h2><div style="font-size:12.5px;color:#9a9eaa">共 '+sumPv+' 次访问 · 峰值 '+peak.pv+'（'+(peak.date||'-')+'）</div></div>'+
+    '<div style="overflow-x:auto"><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" style="width:100%;min-width:560px;height:190px;display:block">'+
+      gridY.map(y=>'<line x1="'+P+'" y1="'+y+'" x2="'+(W-P)+'" y2="'+y+'" stroke="#eef0f6" stroke-width="1"/>').join('')+
+      '<polygon points="'+area+'" fill="#6c3cff" fill-opacity=".08"/>'+
+      '<polyline points="'+line+'" fill="none" stroke="#6c3cff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>'+
+      pts.map((p,i)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(i===peakIdx?4.2:2.6)+'" fill="'+(i===peakIdx?'#6c3cff':'#fff')+'" stroke="#6c3cff" stroke-width="'+(i===peakIdx?2:1.6)+'"><title>'+p[2].date+'：访问 '+p[2].pv+' · 访客 '+p[2].uv+'</title></circle>').join('')+
+      axis+
+    '</svg></div>'+
+    '<div style="font-size:12.5px;color:#9a9eaa;margin-top:6px">折线高度按当日访问量（PV）比例显示；鼠标悬停在圆点上可查看当天访问与访客数</div>'+
+  '</div>'+
+  '<div class="grid2">'+
+    '<div class="card"><h2>热门页面（近 '+days+' 天）</h2>'+pagesHtml+'</div>'+
+    '<div class="card"><h2>来源渠道（近 '+days+' 天）</h2>'+chHtml+'</div>'+
+  '</div>'+
+  '<div class="card"><h2>询盘转化</h2><div class="kv" style="grid-template-columns:140px 1fr"><span>累计询盘</span><b>'+a.inquiries.total+' 条</b><span>近 '+days+' 天询盘</span><b>'+a.inquiries.recent+' 条</b><span>近 7 天访客→询盘</span><b>'+a.inquiries.convRate+'%</b></div><div class="hint" style="margin-top:12px">访问数据由官网统计脚本自动采集（已跳过搜索引擎爬虫与 AI 爬虫）；询盘按来源页面自动关联。</div></div>';
 }
 async function viewAudit(id,c){
   const q=(window._auditQ||'').trim();
   const d=await api('/audit-logs?limit=200'+(q?'&q='+encodeURIComponent(q):''));
   const items=d.items||[];
-  const rl={admin:'管理员',editor:'内容编辑',agent:'客服',ops:'内部运营'};
+  const rl={admin:'管理员',editor:'内容编辑',agent:'客服'};
   c.innerHTML=`<div class="card"><div class="toolbar" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">操作日志 (${d.total||items.length})</h2><div class="spacer"></div><input id="audit_q" placeholder="搜索用户 / 路径 / 详情…" value="${esc(q)}" style="max-width:230px" oninput="window._auditQ=this.value;viewAudit('audit',document.getElementById('content'))"><button class="btn sm ghost" onclick="window._auditQ='';viewAudit('audit',document.getElementById('content'))">刷新</button></div>
   <div class="hint">记录后台的保存、发布、删除、用户变更等写操作，便于多人协作时追溯。</div>
-  ${items.length?`<div style="overflow-x:auto;margin-top:14px"><table><thead><tr><th>时间</th><th>操作人</th><th>角色</th><th>操作</th><th>路径</th><th>详情</th></tr></thead><tbody>${items.map(x=>`<tr><td style="font-size:13px;white-space:nowrap">${esc(fmtDt(x.created_at))}</td><td><b>${esc(x.username)}</b></td><td>${esc(rl[x.role]||x.role||'-')}</td><td><span class="tag" style="background:${x.method==='DELETE'?'#fde8e8':x.method==='POST'?'#e8f3ff':'#f0ecff'};color:${x.method==='DELETE'?'#b91c1c':x.method==='POST'?'#1d4ed8':'#6c3cff'}">${esc(x.method)}</span></td><td style="font-size:13px">${esc(x.path)}</td><td style="font-size:13px;color:#6b7085">${esc(x.detail||'-')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">暂无操作日志</div>'}</div>`;
+  ${items.length?`<div style="overflow-x:auto;margin-top:14px"><table class="wide"><thead><tr><th>时间</th><th>操作人</th><th>角色</th><th>操作</th><th>路径</th><th>详情</th></tr></thead><tbody>${items.map(x=>`<tr><td style="font-size:13px;white-space:nowrap">${esc(fmtDt(x.created_at))}</td><td><b>${esc(x.username)}</b></td><td>${esc(rl[x.role]||x.role||'-')}</td><td><span class="tag" style="background:${x.method==='DELETE'?'#fde8e8':x.method==='POST'?'#e8f3ff':'#f0ecff'};color:${x.method==='DELETE'?'#b91c1c':x.method==='POST'?'#1d4ed8':'#6c3cff'}">${esc(x.method)}</span></td><td style="font-size:13px">${esc(x.path)}</td><td style="font-size:13px;color:#6b7085">${esc(x.detail||'-')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">暂无操作日志</div>'}</div>`;
 }
 
 async function viewArticles(id,c){
@@ -705,7 +997,7 @@ async function viewArticles(id,c){
   const tabs=[['','全部',all.length],['published','已发布',cnt('published')],['draft','草稿',cnt('draft')],['scheduled','定时',cnt('scheduled')],['ai_only','仅AI可见',cnt('ai_only')]];
   c.innerHTML=`<div class="card"><div class="toolbar"><h2 style="margin:0">文章管理 (${items.length}${f?'/'+all.length:''})</h2><div class="spacer"></div><input placeholder="搜索标题 / 分类…" style="max-width:220px" oninput="document.querySelectorAll('[data-art-row]').forEach(tr=>{tr.style.display=tr.dataset.q.includes(this.value.toLowerCase())?'':'none'})"><button class="btn" onclick="editArticle()">+ 新建文章</button></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px">${tabs.map(([k,l,n])=>`<button class="btn sm ${f===k?'':'ghost'}" onclick="window._artStatus='${k}';viewArticles('articles',document.getElementById('content'))">${l} <b>${n}</b></button>`).join('')}</div>
-    ${items.length?`<table><thead><tr><th>标题</th><th>状态</th><th>分类</th><th>GEO</th><th>发布时间</th><th>操作</th></tr></thead><tbody>
+    ${items.length?`<table class="wide"><thead><tr><th>标题</th><th>状态</th><th>分类</th><th>GEO</th><th>发布时间</th><th>操作</th></tr></thead><tbody>
     ${items.map(a=>`<tr data-art-row data-q="${esc(((a.title||'')+' '+(a.category||'')).toLowerCase())}"><td>${esc(a.title)}</td><td><span class="tag ${a.status==='scheduled'?'draft':a.status}">${a.status==='published'?'已发布':a.status==='ai_only'?'仅AI可见':a.status==='scheduled'?'定时发布':'草稿'}</span></td><td>${esc(a.category||'-')}</td><td>${a.geo_enabled?'✅':'—'}</td><td>${esc(a.status==='scheduled'?('⏰ '+fmtDt(a.publish_at)):fmtDt(a.published_at))}</td><td><button class="btn sm ghost" onclick="previewArticle(${a.id})">预览 ↗</button> <button class="btn sm ghost" onclick="editArticle(${a.id})">编辑</button> <button class="btn sm danger" onclick="delItem('articles',${a.id},viewArticles)">删</button></td></tr>`).join('')}
     </tbody></table>`:'<div class="empty" style="padding:40px;text-align:center;color:#9a9eaa">该状态下暂无文章</div>'}</div>`;
 }
@@ -714,6 +1006,7 @@ async function editArticle(id){
   const a=id?await api('/articles/'+id):{};
   const m=document.createElement('div');m.className='modal-mask';
   m.innerHTML=`<div class="modal"><h2>${id?'编辑文章':'新建文章'}</h2>
+    <div id="art_zh_box">
     <label>标题</label><input id="f_title" value="${esc(a.title)}">
     <div class="form-row"><div><label>分类</label><input id="f_category" value="${esc(a.category)}"></div>
       <div>${id?`<label>网址标识（已锁定）</label><div style="padding:10px 12px;border:1px solid #e2e5ec;border-radius:8px;background:#f7f8fb;font-size:14.5px;color:#7a7e8b;word-break:break-all">post_${esc(a.slug)}.html</div><input type="hidden" id="f_slug" value="${esc(a.slug)}">`:`<label>网址标识（留空自动生成）</label><input id="f_slug" placeholder="不用填，系统自动生成"><div style="font-size:12.5px;color:#9a9eaa;margin-top:4px">已发布文章的网址会影响 SEO 收录，保存后不再变动</div>`}</div></div>
@@ -723,8 +1016,8 @@ async function editArticle(id){
     <div style="border:1px solid var(--border);border-radius:10px;padding:18px;margin:18px 0">
       <h3 style="font-size:17.5px;font-weight:600;margin-bottom:12px">① 文章首图</h3>
       <div style="display:flex;gap:16px;align-items:flex-start">
-        <div id="coverPreview" class="cover-box" onclick="zoomCover()" title="${esc(a.cover_image? (a.cover_image.startsWith('/')?'https://aeline.nbshunyikeji.com'+a.cover_image:a.cover_image) : '点击放大查看')}">
-          ${a.cover_image?`<img src="${esc(a.cover_image.startsWith('/')?'https://aeline.nbshunyikeji.com'+a.cover_image:a.cover_image)}" style="width:100%;height:100%;object-fit:cover"><span class="zoom-tip">点击放大</span><span class="cover-url-tip">${esc(a.cover_image.startsWith('/')?'https://aeline.nbshunyikeji.com'+a.cover_image:a.cover_image)}</span>`:'<span style="color:#9ca3af;font-size:14.5px">暂无首图</span>'}
+        <div id="coverPreview" class="cover-box" onclick="zoomCover()" title="${esc(a.cover_image? mediaSrc(a.cover_image) : '点击放大查看')}">
+          ${a.cover_image?`<img src="${esc(mediaSrc(a.cover_image))}" style="width:100%;height:100%;object-fit:cover"><span class="zoom-tip">点击放大</span><span class="cover-url-tip">${esc(siteAbs(a.cover_image))}</span>`:'<span style="color:#9ca3af;font-size:14.5px">暂无首图</span>'}
         </div>
         <div style="flex:1">
           <button class="btn sm" type="button" onclick="document.getElementById('coverFile').click()">📷 上传首图</button>
@@ -775,6 +1068,7 @@ async function editArticle(id){
       <button class="btn ghost" onclick="saveArticle(${id||0},false)">仅保存草稿</button>
       <button class="btn" onclick="saveArticle(${id||0},true)">💾 保存并发布（立即上线）</button>
     </div>
+    </div>
   </div>`;
   document.body.appendChild(m);
   // 初始化 TinyMCE 富文本编辑器
@@ -786,11 +1080,14 @@ async function editArticle(id){
       branding:false, promotion:false});
   }
 }
+
+
 function closeEditor(){ if(window.tinymce) tinymce.remove('#f_body'); document.querySelectorAll('.modal-mask').forEach(function(x){x.remove()}); }
 // 所有模态框自动补右上角关闭 X + 点遮罩/ESC 关闭
 function ensureModalClose(){
   document.querySelectorAll('.modal-mask .modal').forEach(function(m){
     if(m.dataset.jwX) return; m.dataset.jwX='1';
+    if(m.querySelector(':scope > .modal-x')) return;
     var b=document.createElement('button'); b.type='button'; b.className='modal-x'; b.setAttribute('aria-label','关闭'); b.title='关闭'; b.innerHTML='&times;';
     b.onclick=function(ev){ ev.stopPropagation(); closeEditor(); };
     m.appendChild(b);
@@ -802,7 +1099,7 @@ if(window.MutationObserver){ new MutationObserver(ensureModalClose).observe(docu
 document.addEventListener('keydown',function(e){ if(e.key==='Escape' && document.querySelector('.modal-mask')) closeEditor(); });
 function updateCoverPreview(url){
   const box=document.getElementById('coverPreview');if(!box)return;
-  const full=url && url.startsWith('/') ? 'https://aeline.nbshunyikeji.com'+url : url;
+  const full=siteAbs(url);
   box.title=full||'点击放大查看';
   box.innerHTML=full?`<img src="${esc(full)}" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'"><span class="zoom-tip">点击放大</span><span class="cover-url-tip">${esc(full)}</span>`:'<span style="color:#9ca3af;font-size:14.5px">暂无首图</span>';
 }
@@ -815,7 +1112,7 @@ function openLightbox(src){
 function zoomCover(){
   const el=document.getElementById('f_cover'); const url=el?el.value.trim():'';
   if(!url){toast('暂无首图');return}
-  openLightbox(url.startsWith('/')?'https://aeline.nbshunyikeji.com'+url:url);
+  openLightbox(siteAbs(url));
 }
 async function uploadCover(){
   const fi=document.getElementById('coverFile');if(!fi.files.length)return;
@@ -837,8 +1134,9 @@ async function saveArticle(id, publish){
   if(!data.title){toast('标题必填');return}
   if(data.status==='scheduled'&&!_pa){toast('请填写定时发布时间');return}
   if((data.status==='published'||data.status==='ai_only')&&!id)data.published_at=new Date().toISOString();
+  let savedId=id;
   if(id)await api('/articles/'+id,{method:'PUT',body:JSON.stringify(data)});
-  else await api('/articles',{method:'POST',body:JSON.stringify(data)});
+  else { const cr=await api('/articles',{method:'POST',body:JSON.stringify(data)}); savedId=cr.id||0; }
   closeEditor();
   if(publish){
     try{ const r=await api('/publish',{method:'POST',body:JSON.stringify({title:data.title})}); toast('已保存并发布：'+r.message); }
@@ -863,6 +1161,53 @@ async function optimizeArticle(id){
 async function delItem(table,id,cb){if(!confirm('确定删除？'))return;await api('/'+table+'/'+id,{method:'DELETE'});toast('已删除');cb(table,document.getElementById('content'))}
 
 let _pcCache=[];
+// ---- 页面内容（任意页面：新增/覆盖模板页、编辑 HTML、类型预设渲染）----
+const PAGE_PRESETS={
+  custom:{label:'空白页', tpl:'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>New page</title></head><body><main style="max-width:1100px;margin:40px auto;padding:0 20px"><h1>Page title</h1><p>Write your content here.</p></main></body></html>'},
+  products:{label:'产品列表页', tpl:'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Products</title></head><body><main style="max-width:1200px;margin:0 auto;padding:24px"><h1>Our Products</h1><div data-site-render="categories" data-site-base=""></div><div data-site-render="products" data-site-src="products" data-site-base=""></div></main></body></html>'},
+  category:{label:'产品分类页', tpl:'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Product category</title></head><body><main style="max-width:1200px;margin:0 auto;padding:24px"><h1>Category name</h1><!-- render a category by name: --><div data-site-render="products" data-site-src="products" data-site-cat="" data-site-base=""></div></main></body></html>'},
+  blog:{label:'文章列表页', tpl:'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Blog</title></head><body><main style="max-width:860px;margin:0 auto;padding:24px"><h1>Insights</h1><div data-site-render="articles" data-site-src="articles" data-site-base=""></div></main></body></html>'},
+  cases:{label:'客户案例页', tpl:'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Customers & Cases</title></head><body><main style="max-width:1200px;margin:0 auto;padding:24px"><h1>Trusted by</h1><div data-site-render="customers" data-site-src="customers"></div></main></body></html>'},
+  faq:{label:'FAQ 页', tpl:'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FAQ</title></head><body><main style="max-width:860px;margin:0 auto;padding:24px"><h1>Frequently Asked Questions</h1><div data-site-render="faqs" data-site-src="faqs"></div></main></body></html>'},
+  contact:{label:'联系页', tpl:'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Contact</title></head><body><main style="max-width:860px;margin:0 auto;padding:24px"><h1>Contact us</h1><form data-lead-form><input name="name" placeholder="Name" required><input name="email" type="email" placeholder="Email"><input name="phone" placeholder="Phone"><textarea name="message" placeholder="Message" required></textarea><button type="submit">Send</button></form></main></body></html>'},
+};
+async function viewPageCustom(id,c){
+  const d=await api('/pages'); const items=d.items||[];
+  c.innerHTML=`<div class="card"><div class="toolbar"><h2 style="margin:0">页面内容 (${items.length})</h2><div class="spacer"></div><button class="btn" onclick="pageCustomModal()">+ 新建页面</button></div>
+    <div class="hint">这里可以新增任意页面，或<b>覆盖模板里的同名页面</b>（填相同文件名即可）：页面用自己的 HTML，发布时自动注入主题、SEO、脚本与 sitemap。空页可用「产品列表 / 分类 / 案例 / FAQ / 文章 / 联系」预设，内容由后台数据库驱动实时渲染。</div>
+    ${items.length?`<table class="wide" style="margin-top:14px"><thead><tr><th>页面名称</th><th>文件名</th><th>类型</th><th>状态</th><th>更新时间</th><th>操作</th></tr></thead><tbody>
+    ${items.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td><code>${esc(x.file)}</code></td><td>${esc((PAGE_PRESETS[x.type]||PAGE_PRESETS.custom).label)}</td><td><span class="tag ${x.status==='draft'?'draft':'published'}">${x.status==='draft'?'草稿':'已发布'}</span></td><td>${fmtDt(x.updated_at)}</td><td><button class="btn sm ghost" onclick="pageCustomModal(${x.id})">编辑</button> <button class="btn sm danger" onclick="delPageCustom(${x.id})">删</button></td></tr>`).join('')}
+    </tbody></table>`:'<div class="empty" style="padding:36px;text-align:center;color:#9a9eaa">还没有自定义页面，点击「新建页面」创建</div>'}</div>`;
+  window._pageCustomItems=items;
+}
+function pagePresetPick(){
+  const t=document.getElementById('px_type').value;
+  const h=document.getElementById('px_html');
+  if(t!=='custom'&&(!h.value.trim()||confirm('用「'+(PAGE_PRESETS[t]||{}).label+'」预设模板替换当前 HTML？'))){ h.value=(PAGE_PRESETS[t]||PAGE_PRESETS.custom).tpl; }
+}
+async function pageCustomModal(id){
+  const x=id?await api('/pages/'+id):{};
+  document.querySelectorAll('.modal-mask').forEach(n=>n.remove());
+  const m=document.createElement('div'); m.className='modal-mask';
+  m.innerHTML=`<div class="modal" style="max-width:920px;width:94vw;max-height:92vh;overflow:auto"><button class="modal-x" onclick="this.closest('.modal-mask').remove()">×</button><h2>${id?'编辑页面':'新建页面'}</h2>
+    <div class="form-row"><div><label>页面名称 *</label><input id="px_name" value="${esc(x.name||'')}"></div><div><label>文件名（留空自动生成；与模板同名即覆盖）</label><input id="px_file" value="${esc(x.file||'')}" placeholder="如 about-us.html"></div></div>
+    <div class="form-row"><div><label>页面类型</label><select id="px_type" onchange="pagePresetPick()">${Object.entries(PAGE_PRESETS).map(([k,v])=>`<option value="${k}" ${(x.type||'custom')===k?'selected':''}>${v.label}</option>`).join('')}</select></div><div><label>状态</label><select id="px_status"><option value="published" ${x.status!=='draft'?'selected':''}>已发布</option><option value="draft" ${x.status==='draft'?'selected':''}>草稿</option></select></div></div>
+    <div class="form-row"><div><label>SEO 标题</label><input id="px_seo_title" value="${esc(x.seo_title||'')}"></div><div><label>SEO 描述</label><input id="px_seo_desc" value="${esc(x.seo_description||'')}"></div></div>
+    <label>页面 HTML</label><textarea id="px_html" rows="18" style="font-family:ui-monospace,monospace;font-size:13.5px">${esc(x.html||PAGE_PRESETS.custom.tpl)}</textarea>
+    <div class="hint">可用占位：<code>data-site-render="products|categories|customers|faqs|articles|socials"</code>（配合 <code>data-site-src</code>、<code>data-site-limit</code>、<code>data-site-cat</code>、<code>data-site-recommend</code>）；表单加 <code>data-lead-form</code> 即接入询盘。发布后静态页里的这些占位由 <code>site-runtime</code> 实时拉取数据渲染（不影响 SEO：页面标题/描述/结构化数据已由构建器写好）。</div>
+    <div class="actions"><button class="btn ghost" onclick="this.closest('.modal-mask').remove()">取消</button><button class="btn" onclick="savePageCustom(${id||0})">保存</button></div></div>`;
+  document.body.appendChild(m);
+}
+async function savePageCustom(id){
+  const g=x=>{const el=document.getElementById(x);return el?el.value.trim():''};
+  const body={name:g('px_name'),file:g('px_file'),type:g('px_type'),status:g('px_status'),seo_title:g('px_seo_title'),seo_description:g('px_seo_desc'),html:document.getElementById('px_html').value};
+  if(!body.name){toast('请填写页面名称');return}
+  try{ if(id) await api('/pages/'+id,{method:'PUT',body:JSON.stringify(body)}); else await api('/pages',{method:'POST',body:JSON.stringify(body)}); toast('已保存，发布后生效'); document.querySelectorAll('.modal-mask').forEach(n=>n.remove()); viewPageCustom('pagesx',document.getElementById('content')); }catch(e){ toast(e.message); }
+}
+async function delPageCustom(id){
+  if(!confirm('删除这个页面？删除后发布将不再输出它。')) return;
+  try{ await api('/pages/'+id,{method:'DELETE'}); toast('已删除'); viewPageCustom('pagesx',document.getElementById('content')); }catch(e){ toast(e.message); }
+}
 async function viewPages(id,c){
   const d=await api('/page-copy');
   _pcCache=d.items||[];
@@ -872,6 +1217,10 @@ async function viewPages(id,c){
   if(!sel){c.innerHTML='<div class="card"><h2>页面文案</h2><div class="hint">暂无页面文案数据。</div></div>';return}
   const labelOf=f=>{const it=_pcCache.find(x=>x.page_file===f);return (it&&it.page_label)||f;};
   const nameOf=f=>labelOf(f);
+  const head=`<div class="card"><div class="toolbar" style="gap:12px"><h2 style="margin:0;white-space:nowrap">页面文案</h2>
+      <select style="width:auto;min-width:230px" onchange="window._pcSel=this.value;viewPages('pages',document.getElementById('content'))">
+        ${files.map(f=>`<option value="${esc(f)}" ${f===sel?'selected':''}>${esc(nameOf(f))}</option>`).join('')}
+      </select><div class="spacer"></div></div>`;
   const rows=_pcCache.filter(x=>x.page_file===sel);
   const body=rows.map(x=>{
     const idp='pc_'+x.slot;
@@ -880,12 +1229,8 @@ async function viewPages(id,c){
       :`<textarea id="${idp}" rows="3" oninput="document.getElementById('${idp}_n').textContent=this.value.length+' 字'">${esc(x.content)}</textarea>`;
     return `<div style="margin-bottom:18px"><label style="display:flex;justify-content:space-between;align-items:center">${esc(x.label||x.slot)}<span style="font-weight:400;color:#9a9eaa;font-size:13px" id="${idp}_n">${(x.content||'').length} 字</span></label>${ctrl}</div>`;
   }).join('');
-  c.innerHTML=`<div class="card">
-    <div class="toolbar" style="gap:14px"><h2 style="margin:0;white-space:nowrap">页面文案</h2>
-      <select style="width:auto;min-width:260px" onchange="window._pcSel=this.value;viewPages('pages',document.getElementById('content'))">
-        ${files.map(f=>`<option value="${esc(f)}" ${f===sel?'selected':''}>${esc(nameOf(f))}</option>`).join('')}
-      </select><div class="spacer"></div></div>
-    <div class="hint" style="margin:0 0 18px">共 <b>${files.length}</b> 个页面，可修改每个页面的<b>主标题</b>与<b>首屏引导语</b>；保存并发布后官网立即生效，当前页面没有的槽位不会显示。</div>
+  c.innerHTML=head+`
+    <div class="hint" style="margin:0 0 18px">修改每个页面的<b>标题</b>与<b>首屏文案</b>等可编辑槽位；保存并发布后官网生效。</div>
     ${body||'<div class="hint">该页面暂无可编辑槽位。</div>'}
     <div class="actions" style="margin-top:10px"><button class="btn" onclick="savePageCopy()">保存并发布</button></div>
   </div>`;
@@ -898,14 +1243,13 @@ async function savePageCopy(){
   catch(e){ toast('已保存，但发布失败：'+e.message); }
   viewPages('pages',document.getElementById('content'));
 }
-
 let _faqList=[];
 async function viewFaqs(id,c){
   const d=await api('/faqs');
   _faqList=d.items||[];
   c.innerHTML=`<div class="card"><div class="toolbar"><h2 style="margin:0">常见问题 (${_faqList.length})</h2><div class="spacer"></div><button class="btn ghost" onclick="publishFaqs(this)">发布到官网</button><button class="btn ghost" onclick="openFaqBulk()">批量导入</button><button class="btn" onclick="editFaq()">+ 新增问答</button></div>
-  <div class="hint" style="margin:10px 0 16px">FAQ 同一份数据同步三处：<b>官网首页 FAQ 区块</b>、<b>FAQPage 结构化数据</b>（供搜索引擎/AI 抓取）、<b>智能客服知识库</b>（保存并发布时自动同步）。启用中的条目按「排序」从小到大展示，保存后会自动重建静态站。</div>
-  ${_faqList.length?`<table><thead><tr><th>问题</th><th>答案预览</th><th>分类</th><th>排序</th><th>操作</th></tr></thead><tbody>
+  <div class="hint" style="margin:10px 0 16px">同一份问答数据同步到<b>官网 FAQ 区块</b>与 <b>FAQPage 结构化数据</b>（供搜索引擎 / AI 抓取）。保存后点「发布到官网」生效。</div>
+  ${_faqList.length?`<table class="wide"><thead><tr><th>问题</th><th>答案预览</th><th>分类</th><th>排序</th><th>操作</th></tr></thead><tbody>
   ${_faqList.map((x,i)=>`<tr><td>${esc(x.question)} ${x.enabled===0?'<span class="tag draft">已停用</span>':''}</td><td style="max-width:320px" title="${esc(x.answer)}">${esc((x.answer||'').slice(0,42))}${(x.answer||'').length>42?'…':''}</td><td><span class="tag">${esc(x.category||'通用')}</span></td><td>${x.sort||0} <button class="btn sm ghost" style="padding:2px 7px" onclick="moveFaq(${i},-1)" title="上移">↑</button> <button class="btn sm ghost" style="padding:2px 7px" onclick="moveFaq(${i},1)" title="下移">↓</button></td><td>
     <button class="btn sm ghost" onclick="editFaq(${x.id})">编辑</button> <button class="btn sm danger" onclick="delItem('faqs',${x.id},viewFaqs)">删</button></td></tr>`).join('')}
   </tbody></table>`:'<div class="empty">暂无问答。点「+ 新增问答」手动添加，或点「批量导入」一次粘贴多条（每行：问题 | 答案 | 分类）。</div>'}
@@ -938,7 +1282,7 @@ function openFaqBulk(){
   const m=document.createElement('div');m.className='modal-mask';
   m.innerHTML=`<div class="modal" style="max-width:640px"><h2>批量导入 FAQ</h2>
     <div class="hint">每行一条，用竖线 | 分隔：<b>问题 | 答案 | 分类</b>。分类可省略（默认「通用」）。</div>
-    <textarea id="faqBulkText" rows="12" placeholder="你们支持哪些通关模式？| 0110一般贸易、9610直购、9710跨境电商B2B、9810海外仓。| 关务&#10;如何预约演示？| 留下您的联系方式，我们会尽快安排顾问联系您。| 通用" style="font-family:ui-monospace,monospace"></textarea>
+    <textarea id="faqBulkText" rows="12" placeholder="你们的最小起订量是多少？| 常规规格支持小批量试单，具体以产品页说明为准。| 订购&#10;如何预约产品演示？| 留下您的联系方式，我们会尽快安排顾问与您联系。| 通用" style="font-family:ui-monospace,monospace"></textarea>
     <div class="actions"><button class="btn ghost" onclick="this.closest('.modal-mask').remove()">取消</button><button class="btn" onclick="saveFaqBulk()">导入</button></div>
   </div>`;
   document.body.appendChild(m);
@@ -956,7 +1300,7 @@ async function editFaq(id){
     <label>问题</label><input id="q_q" value="${esc(x.question)}">
     <label>答案</label><textarea id="q_a" rows="6">${esc(x.answer)}</textarea>
     <div class="form-row"><div><label>分类</label><input id="q_c" value="${esc(x.category)}"></div><div><label>排序（越小越靠前）</label><input id="q_s" type="number" value="${x.sort||0}"></div></div>
-    <label style="display:flex;align-items:center;gap:8px;margin-top:14px"><input type="checkbox" id="q_en" style="width:auto" ${x.enabled===0?'':'checked'}> 启用（显示在官网首页 FAQ 并同步给 智能客服）</label>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:14px"><input type="checkbox" id="q_en" style="width:auto" ${x.enabled===0?'':'checked'}> 启用（显示在官网 FAQ 区块）</label>
     <div class="actions"><button class="btn ghost" onclick="this.closest('.modal-mask').remove()">取消</button><button class="btn" onclick="saveFaq(${id||0})">保存并发布</button></div>
   </div>`;
   document.body.appendChild(m);
@@ -965,7 +1309,8 @@ async function saveFaq(id){
   const f=x=>document.getElementById(x).value;
   const data={question:f('q_q'),answer:f('q_a'),category:f('q_c'),sort:parseInt(f('q_s'))||0,enabled:document.getElementById('q_en').checked?1:0};
   if(id)await api('/faqs/'+id,{method:'PUT',body:JSON.stringify(data)});else await api('/faqs',{method:'POST',body:JSON.stringify(data)});
-  document.querySelector('.modal-mask').remove();toast('已保存，正在发布…');
+  document.querySelector('.modal-mask').remove();
+  toast('已保存，正在发布…');
   try{ await api('/publish',{method:'POST',body:'{}'}); toast('已保存并发布到官网'); }catch(e){ toast('已保存，但发布失败：'+e.message); }
   viewFaqs('faqs',document.getElementById('content'));
 }
@@ -993,7 +1338,7 @@ async function viewSeo(id,c){
   _seoRows=ps.items||[];
   const rowsHtml=_seoRows.map((r,i)=>{
     return `<tr data-seo-row data-seo-file="${esc(r.page_file)}" data-q="${esc((r.page_file+' '+(r.title||'')).toLowerCase())}">
-      <td style="font-size:13px;word-break:break-all">${esc(r.page_label||r.page_file)}<div style="font-size:11.5px;color:#9a9eaa;margin-top:2px">${esc(r.page_file.replace(/^jw-pages\//,''))}</div></td>
+      <td style="font-size:13px;word-break:break-all">${esc(r.page_label||r.page_file)}<div style="font-size:11.5px;color:#9a9eaa;margin-top:2px">${esc(r.page_file)}</div></td>
       <td><input id="seo_t_${i}" value="${esc(r.title||'')}" oninput="document.getElementById('seo_tn_${i}').innerHTML=seoLen(this.value,10,60)" style="font-size:14px;padding:6px 8px"><div style="font-size:12px;margin-top:3px">标题字数：<span id="seo_tn_${i}">${seoLen(r.title||'',10,60)}</span>（建议 10–60 字）</div></td>
       <td><textarea id="seo_d_${i}" rows="2" oninput="document.getElementById('seo_dn_${i}').innerHTML=seoLen(this.value,30,160)" style="font-size:14px;padding:6px 8px">${esc(r.description||'')}</textarea><div style="font-size:12px;margin-top:3px">描述字数：<span id="seo_dn_${i}">${seoLen(r.description||'',30,160)}</span>（建议 30–160 字）</div></td>
       <td><input id="seo_o_${i}" value="${esc(r.og_image||'')}" placeholder="留空使用默认封面" style="font-size:14px;padding:6px 8px;min-width:120px"></td>
@@ -1011,7 +1356,7 @@ async function viewSeo(id,c){
         <button class="btn" onclick="saveSeo()">保存并发布</button>
       </div>
       <div class="hint">标题建议 10–60 字，描述建议 30–160 字；分享封面图可填图片地址，留空则使用网站默认封面。勾选「隐藏收录」表示该页面不希望出现在搜索结果中。</div>
-      <div style="overflow-x:auto;margin-top:12px"><table><thead><tr><th>页面</th><th style="min-width:220px">搜索标题</th><th style="min-width:260px">搜索描述</th><th>分享封面图</th><th title="勾选后该页面不被搜索引擎收录">隐藏收录</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
+      <div style="overflow-x:auto;margin-top:12px"><table class="wide"><thead><tr><th>页面</th><th style="min-width:220px">搜索标题</th><th style="min-width:260px">搜索描述</th><th>分享封面图</th><th title="勾选后该页面不被搜索引擎收录">隐藏收录</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
     </div>
     <div class="grid2" style="margin-top:20px">
       <div class="card">
@@ -1031,6 +1376,84 @@ async function viewSeo(id,c){
         </div>
       </div>
     </div>`;
+}
+function crawlBadge(b){
+  const t = b.role === 'search' ? '搜索' : (b.role === 'user' ? 'AI 用户' : 'AI 训练');
+  const c = b.role === 'search' ? '#2563eb' : '#7c3aed';
+  const bg = b.role === 'search' ? '#e7f0ff' : '#f1eaff';
+  return `<span style="font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:99px;flex:none;color:${c};background:${bg}">${t}</span>`;
+}
+function crawlMonitorHtml(cr){
+  cr = cr || { bots: [], logFiles: 0 };
+  const bots = cr.bots || [];
+  const list = bots.length ? `<div style="display:flex;flex-direction:column;gap:6px">${bots.map(b=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #eef0f5;border-radius:9px;background:#fbfbfe">
+      ${crawlBadge(b)}
+      <b style="width:150px;font-size:14px;flex:none">${esc(b.name)}</b>
+      <span style="width:58px;text-align:right;font-weight:700;color:var(--primary);font-size:14.5px;flex:none">${b.hits} 次</span>
+      <span style="flex:1;font-size:12.5px;color:#8a8fa3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="最近抓取 ${esc(b.lastPath||'')}">${esc(b.lastSeen||'—')} · ${esc(b.lastPath||'')}</span>
+    </div>`).join('')}</div>` : '<div class="hint" style="margin:0">暂无爬虫抓取记录（日志只保留近 7 天）</div>';
+  return `
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px">
+      <span style="font-size:13px;color:#6b7085">日志 ${cr.logFiles||0} 个文件 · ${esc(cr.firstTs||'—')} ~ ${esc(cr.lastTs||'—')}</span>
+      <span style="font-size:13px;color:#6b7085">· 有效页面抓取 <b style="color:var(--primary)">${cr.botHits||0}</b> 次（搜索 ${cr.searchHits||0} / AI ${cr.aiHits||0}）</span>
+      <div class="spacer" style="flex:1"></div>
+      <button class="btn sm ghost" onclick="monRefresh(this)">↻ 刷新统计</button>
+      <button class="btn sm" onclick="monSubmitIndexNow(this)">⚡ IndexNow 提交全部 URL</button>
+      <button class="btn sm ghost" onclick="monRunCrawlCheck(this)">🤖 AI 爬虫可达性自检</button>
+    </div>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:14px">
+      <div>
+        <div style="font-size:14px;font-weight:700;color:#3d4150;margin-bottom:8px">爬虫到访统计（按有效页面抓取次数排序）</div>
+        ${list}
+      </div>
+      <div>
+        <div style="font-size:14px;font-weight:700;color:#3d4150;margin-bottom:8px">主动推送</div>
+        <div style="display:flex;gap:8px;margin-bottom:8px"><input id="monBaiduToken" placeholder="百度推送 token（可选，搜索资源平台 → 普通收录 → API 提交）" style="font-size:14px"><button class="btn sm ghost" style="flex:none" onclick="monPushBaidu(this)">推送到百度</button></div>
+        <div class="hint" style="margin-top:8px">• <b>IndexNow</b>：无需账号，一键把 sitemap 全部 URL 推给 Bing / Yandex / Seznam / Naver；<br>• <b>百度推送</b>：需要百度搜索资源平台的普通收录 API token，推送 sitemap 全部 URL；<br>• <b>AI 可达性自检</b>：用 GPTBot / ClaudeBot / PerplexityBot / Googlebot 的 UA 实际抓取首页、robots、sitemap、llms.txt、.md 并返回状态码与耗时。</div>
+      </div>
+    </div>
+    <pre id="monOut" style="display:none;background:#0f111a;color:#d7dcef;padding:14px;border-radius:10px;margin-top:14px;font-size:13px;white-space:pre-wrap;max-height:260px;overflow:auto"></pre>`;
+}
+function monSetOut(txt){ const b=document.getElementById('monOut'); if(!b){toast(txt.slice(0,200));return;} b.style.display='block'; b.textContent=txt; b.scrollIntoView({behavior:'smooth',block:'nearest'}); }
+async function viewCrawlMonitor(id,c){
+  const cr = await api('/seo/crawlers').catch(e=>({error:e.message}));
+  c.innerHTML = `<div class="card" id="seoMonitorCard">
+    <h2>收录与抓取监测（Google / Bing / AI 爬虫）</h2>
+    <div class="hint">数据来自官网专属 nginx 访问日志（真实到访记录，不是估算）：可看到各搜索引擎与 AI 爬虫有没有来抓过、抓了哪些页面。只统计<b>有效页面/文本抓取</b>：已排除 CSS/JS/图片/字体等静态资源、埋点接口、本站 Referer 跳转、页面「AI 可达性自检」模拟请求与扫描器路径。注意：<b>爬到 ≠ 已收录</b>，最终收录由搜索引擎决定；Google 收录量看 Search Console，Bing 看 Bing Webmaster，也可用下方 IndexNow 主动推送。</div>
+    ${cr && cr.error ? `<div class="hint" style="border-left-color:#dc2626">读取统计失败：${esc(cr.error)}</div>` : crawlMonitorHtml(cr)}
+  </div>`;
+}
+async function monRefresh(btn){
+  if(btn){btn.disabled=true;btn.textContent='刷新中…';}
+  try{
+    const cr=await api('/seo/crawlers');
+    const card=document.getElementById('seoMonitorCard');
+    if(card){ const h2=card.querySelector('h2').outerHTML; const hint=card.querySelector('.hint').outerHTML; card.innerHTML=h2+hint+crawlMonitorHtml(cr); }
+    toast('爬虫统计已刷新');
+  }catch(e){ toast('刷新失败：'+e.message); if(btn){btn.disabled=false;btn.textContent='↻ 刷新统计';} }
+}
+async function monSubmitIndexNow(btn){
+  if(btn){btn.disabled=true;btn.textContent='提交中…';}
+  try{ const r=await api('/seo/indexnow',{method:'POST',body:'{}'}); monSetOut('【IndexNow 提交结果】\n'+r.message+'\n共提交 '+r.count+' 个 URL（来源 sitemap.xml）\nHTTP 状态：'+r.status); toast(r.message); }
+  catch(e){ monSetOut('【IndexNow 提交失败】\n'+e.message); toast(e.message); }
+  finally{ if(btn){btn.disabled=false;btn.textContent='⚡ IndexNow 提交全部 URL';} }
+}
+async function monPushBaidu(btn){
+  const token=(document.getElementById('monBaiduToken').value||'').trim();
+  if(btn){btn.disabled=true;btn.textContent='推送中…';}
+  try{ const r=await api('/seo/baidu-push',{method:'POST',body:JSON.stringify({token})}); monSetOut('【百度推送结果】\n'+r.message+(r.result&&r.result.not_same_site?'\n未通过校验：'+JSON.stringify(r.result.not_same_site):'')); toast(r.message); }
+  catch(e){ monSetOut('【百度推送失败】\n'+e.message); toast(e.message); }
+  finally{ if(btn){btn.disabled=false;btn.textContent='推送到百度';} }
+}
+async function monRunCrawlCheck(btn){
+  if(btn){btn.disabled=true;btn.textContent='抓取中…';}
+  try{
+    const r=await api('/seo/crawl-check',{method:'POST',body:'{}'});
+    const lines=r.results.map(x=>(x.ok?'✓':'✗')+' ['+x.agent+'] '+x.path+' → HTTP '+x.status+' · '+x.size+'B · '+x.ms+'ms'+(x.err?' · '+x.err:''));
+    monSetOut('【AI / 搜索引擎爬虫可达性自检】\n'+lines.join('\n')+'\n\n结论：'+(r.ok?'全部可达，爬虫可以正常读取':'存在不可达项，请检查 404/拦截配置'));
+    toast(r.ok?'自检通过：全部爬虫可达':'自检发现问题');
+  }catch(e){ monSetOut('【自检失败】\n'+e.message); toast(e.message); }
+  finally{ if(btn){btn.disabled=false;btn.textContent='🤖 AI 爬虫可达性自检';} }
 }
 function seoLen(v,a,b){const n=(v||'').length;return n>=a&&n<=b?`<span style="color:#16a34a">${n}</span>`:`<span style="color:#e0a020;font-weight:600">${n}</span>`}
 async function saveSeo(){
@@ -1067,92 +1490,89 @@ async function saveSettings(id,publish){
   if(publish){ toast('已保存，正在发布…'); try{ await api('/publish',{method:'POST',body:'{}'}); toast('已保存并发布'); }catch(e){ toast('已保存，但发布失败：'+e.message); } }
   else toast('已保存');
 }
+const SOCIAL_PLATFORMS=[
+ ['国内','social_wechat','微信公众号','公众号名称 / 微信号'],['国内','social_video_account','微信视频号','视频号名称'],['国内','social_weibo','微博','微博名称或链接'],
+ ['国内','social_xiaohongshu','小红书','小红书名称'],['国内','social_xiaohongshu_id','小红书号','小红书号（选填）'],['国内','social_douyin','抖音','抖音号 / 名称'],
+ ['国内','social_bilibili','哔哩哔哩','UP 主名称或链接'],['国内','social_zhihu','知乎','机构号 / 名称'],['国内','social_kuaishou','快手','快手号'],
+ ['国内','social_toutiao','今日头条','头条号'],
+ ['海外','social_facebook','Facebook','主页链接'],['海外','social_instagram','Instagram','账号名或链接'],['海外','social_linkedin','LinkedIn','公司页链接'],
+ ['海外','social_youtube','YouTube','频道链接'],['海外','social_x','X（Twitter）','账号名或链接'],['海外','social_tiktok','TikTok','账号名或链接'],
+ ['海外','social_pinterest','Pinterest','主页链接'],['海外','social_threads','Threads','账号名或链接'],['海外','social_reddit','Reddit','社区 / 账号链接'],
+ ['海外','social_vk','VK','主页链接'],['海外','social_line','LINE','官方账号或链接'],['海外','social_telegram','Telegram','频道 / 群链接'],['海外','social_snapchat','Snapchat','账号名或链接'],
+ ['海外','social_whatsapp_group','WhatsApp Business / 群','群邀请链接或号码'],
+];
 async function viewBrand(id,c){
   const s=await api('/settings');
   const col=(k,d)=>s[k]&&/^#[0-9a-fA-F]{6}$/.test(s[k])?s[k]:d;
+  let custom=[]; try{ custom=JSON.parse(s.social_custom||'[]'); }catch(e){ custom=[]; }
+  if(!Array.isArray(custom)) custom=[];
+  const grp=g=>SOCIAL_PLATFORMS.filter(x=>x[0]===g).map(([_,k,l,ph])=>`<div><label>${l}</label><input data-social-key="${k}" id="b_${k}" value="${esc(s[k]||'')}" placeholder="${esc(ph)}（留空不显示）"></div>`).join('');
+  const customRows=custom.map((x,i)=>`<div class="form-row" data-custom-row style="margin-bottom:8px"><div><label>平台名称</label><input data-cc="name" value="${esc(x.name||'')}" placeholder="如 豆瓣 / Discord"></div><div><label>链接或账号</label><input data-cc="url" value="${esc(x.url||'')}" placeholder="https://..."></div><div style="display:flex;align-items:flex-end"><button class="btn sm danger" type="button" onclick="this.closest('[data-custom-row]').remove()">删</button></div></div>`).join('');
   c.innerHTML=`<div class="card"><h2>基础信息</h2>
     <div class="hint">站名与描述会写入 llms.txt 等 AI 可读文件，用于品牌信息统一引用。</div>
     <div class="form-row" style="margin-top:16px"><div><label>站点名称</label><input id="b_name" value="${esc(s.site_name||'')}"></div><div><label>站点描述</label><input id="b_desc" value="${esc(s.site_description||'')}"></div></div>
+    <label>站点网址</label><input id="b_site_url" value="${esc(s.site_url||'')}" placeholder="https://www.example.com">
   </div>
   <div class="card"><h2>主题色（官网前台）</h2>
-    <div class="hint">生成 /css/theme.css 并作用于官网前台主题变量，保存并发布后生效，不影响后台界面。</div>
+    <div class="hint">写入全站页面主题变量（是否生效取决于模板清单 <code>theme.map</code> 的配置），保存并发布后生效，不影响后台界面。</div>
     <div class="form-row" style="margin-top:16px">
-      ${[['theme_primary','品牌主色'],['theme_bg','页面背景色'],['theme_text','正文文字色'],['theme_accent','浅色强调背景']].map(([k,l])=>`<div><label>${l}</label><div style="display:flex;gap:10px;align-items:center"><input type="color" id="b_${k}" value="${col(k,'#0a5cfc')}" style="width:56px;padding:3px;height:42px;cursor:pointer" oninput="document.getElementById('b_${k}_hex').value=this.value"><input id="b_${k}_hex" value="${col(k,'#0a5cfc')}" style="flex:1"></div></div>`).join('')}
+      ${[['theme_primary','品牌主色'],['theme_bg','页面背景色'],['theme_text','正文文字色'],['theme_accent','浅色强调背景']].map(([k,l])=>`<div><label>${l}</label><div class="file-row"><input type="color" id="b_${k}" value="${col(k,'#0a5cfc')}" style="width:56px;padding:3px;height:42px;cursor:pointer" oninput="document.getElementById('b_${k}_hex').value=this.value"><input id="b_${k}_hex" value="${col(k,'#0a5cfc')}" style="flex:1"></div></div>`).join('')}
     </div>
   </div>
   <div class="card"><h2>联系方式（全站页脚与联系区）</h2>
     <div class="form-row" style="margin-top:6px">
-      <div><label>联系电话</label><input id="b_phone" value="${esc(s.site_phone||'')}" placeholder="+86 771 000 0000"></div>
-      <div><label>联系邮箱</label><input id="b_email" value="${esc(s.contact_email||'')}"></div>
-    </div>
-    <label>地址</label><input id="b_address" value="${esc(s.site_address||'')}" placeholder="中国 · 广西 · 南宁">
-  </div>
-  <div class="card"><h2>社媒链接（页脚）</h2>
-    ${[['social_instagram','Instagram','https://www.instagram.com/'],['social_linkedin','LinkedIn','https://www.linkedin.com/'],['social_vimeo','Vimeo','https://vimeo.com/']].map(([k,l,d])=>`<label>${l}</label><input id="b_${k}" value="${esc(s[k]||d)}">`).join('')}
-  </div>
-  <div class="card"><h2>WhatsApp 悬浮入口与 Cookie 提示</h2>
-    <div class="hint">开启并填写号码后，官网所有页面右下角（智能客服按钮上方）显示 WhatsApp 悬浮按钮，访客点击直接打开对话；Cookie 提示为页面左下角白色卡片提示条（面向欧美客户建议开启）。</div>
-    <div class="form-row" style="margin-top:14px"><div><label>WhatsApp 号码（含国家区号，纯数字）</label><input id="b_whatsapp_number" value="${esc(s.whatsapp_number||'')}" placeholder="8613800000000"></div>
-    <div style="display:flex;align-items:flex-end;padding-bottom:8px"><label style="display:flex;align-items:center;gap:8px;margin:0"><input type="checkbox" id="b_whatsapp_enabled" style="width:auto" ${s.whatsapp_enabled==='1'?'checked':''}> 开启 WhatsApp 悬浮按钮</label></div></div>
-    <label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input type="checkbox" id="b_cookie_notice_enabled" style="width:auto" ${s.cookie_notice_enabled==='1'?'checked':''}> 开启 Cookie 提示条</label>
-    <label>Cookie 提示文案</label><input id="b_cookie_notice_text" value="${esc(s.cookie_notice_text||'我们使用 Cookie 以改善浏览体验与网站分析，继续浏览即表示同意。')}">
-  </div>
-  <div class="card"><div class="actions" style="margin:0"><button class="btn" onclick="saveBrand()">保存并发布</button></div>
-    <div class="hint" style="margin-top:14px">保存后会自动重建静态页：联系方式与社媒链接全站统一替换（含 AI 可读版本与结构化数据），主题色同步生效。</div>
-  </div>`;
-}
-async function saveBrand(){
-  const g=id=>document.getElementById(id).value.trim();
-  const data={site_name:g('b_name'),site_description:g('b_desc'),contact_email:g('b_email'),site_phone:g('b_phone'),site_address:g('b_address'),social_instagram:g('b_social_instagram'),social_linkedin:g('b_social_linkedin'),social_vimeo:g('b_social_vimeo'),whatsapp_number:g('b_whatsapp_number'),whatsapp_enabled:document.getElementById('b_whatsapp_enabled').checked?'1':'0',cookie_notice_enabled:document.getElementById('b_cookie_notice_enabled').checked?'1':'0',cookie_notice_text:document.getElementById('b_cookie_notice_text').value.trim()};
-  ['theme_primary','theme_bg','theme_text','theme_accent'].forEach(k=>{data[k]=g('b_'+k+'_hex')});
-  for(const k of ['theme_primary','theme_bg','theme_text','theme_accent']){ if(!/^#[0-9a-fA-F]{6}$/.test(data[k])){toast('颜色格式不对：'+k);return} }
-  if(data.contact_email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.contact_email)){toast('邮箱格式不对');return}
-  await api('/settings',{method:'PUT',body:JSON.stringify(data)});
-  toast('已保存，正在发布…');
-  try{ await api('/publish',{method:'POST',body:'{}'}); toast('官网外观已保存并发布'); }
-  catch(e){ toast('已保存，但发布失败：'+e.message); }
-  viewBrand('brand',document.getElementById('content'));
-}
-async function viewNotify(id,c){
-  const s=await api('/settings');
-  c.innerHTML=`<div class="card"><h2>邮箱通知（SMTP）</h2>
-    <div class="hint">配置 SMTP 后，新询盘到达、文章发布时可发送邮件通知；也可开启客户自动回复。</div>
-    <div class="form-row" style="margin-top:18px">
-      <div><label>SMTP 服务器</label><input id="m_host" value="${esc(s.smtp_host)}" placeholder="smtp.qq.com"></div>
-      <div><label>SMTP 端口</label><input id="m_port" value="${esc(s.smtp_port||'587')}" placeholder="587 或 465"></div>
+      <div><label>联系电话 1</label><input id="b_phone" value="${esc(s.site_phone||'')}" placeholder="例如：+86 138 0000 0000"></div>
+      <div><label>联系电话 2</label><input id="b_phone2" value="${esc(s.site_phone2||'')}" placeholder="选填"></div>
     </div>
     <div class="form-row">
-      <div><label>SMTP 账号（发件邮箱）</label><input id="m_user" value="${esc(s.smtp_user)}" placeholder="you@qq.com"></div>
-      <div><label>SMTP 密码 / 授权码</label><input id="m_pass" type="password" value="${esc(s.smtp_password)}" placeholder="QQ邮箱用授权码"></div>
+      <div><label>联系邮箱</label><input id="b_email" value="${esc(s.contact_email||'')}"></div>
+      <div><label>地址</label><input id="b_address" value="${esc(s.site_address||'')}" placeholder="城市 / 地区"></div>
     </div>
-    <label>通知接收邮箱（收新询盘与文章发布通知）</label><input id="m_notify" value="${esc(s.notify_email)}" placeholder="收件邮箱，留空则用发件账号">
-    <label style="display:flex;align-items:center;gap:8px;margin-top:16px"><input type="checkbox" id="m_onpublish" style="width:auto" ${s.mail_on_publish==='1'?'checked':''}> 发布文章时发送通知邮件</label>
-    <div class="actions" style="margin-top:20px">
-      <button class="btn ghost" onclick="saveMailConfig()">保存配置</button>
-      <button class="btn" onclick="sendTestMail()">📧 发送测试邮件</button>
-    </div>
-    <div class="hint" style="margin-top:16px"><b>常用 SMTP：</b>QQ邮箱 smtp.qq.com:587 或 465（授权码）· 163邮箱 smtp.163.com:465（授权码）· Gmail smtp.gmail.com:587 · 企业邮箱问服务商。<br>测试邮件发到「通知接收邮箱」，没填则发到发件账号。</div>
   </div>
-  <div class="card"><h2>客户自动回复</h2>
-    <div class="hint">客户提交官网询盘后自动回复确认邮件（需先配置好上面的 SMTP）。可用变量：{{name}} 客户称呼、{{site_name}} 站点名、{{message}} 需求内容。</div>
-    <label style="display:flex;align-items:center;gap:8px;margin-top:14px"><input type="checkbox" id="m_ar_en" style="width:auto" ${s.auto_reply_enabled==='1'?'checked':''}> 开启询盘自动回复</label>
-    <label>邮件主题</label><input id="m_ar_subject" value="${esc(s.auto_reply_subject||'感谢您的咨询 - {{site_name}}')}">
-    <label>邮件正文</label><textarea id="m_ar_body" rows="5">${esc(s.auto_reply_body||'')}</textarea>
+  <div class="card"><h2>社媒平台（国内 + 海外，留空的不在前台展示）</h2>
+    <div class="hint">按站点需要填写：全套国内外主流社媒都已预置，模板里用占位或组件展示已填写的平台；<code>/api/site-config</code> 会把已填写的平台以 <code>socials</code> 数组返回给前台。没用到的平台留空即可，也可以直接删掉。</div>
+    <h3 style="font-size:15px;margin:16px 0 8px">国内平台</h3>
+    <div class="form-row" style="flex-wrap:wrap">${grp('国内')}</div>
+    <h3 style="font-size:15px;margin:16px 0 8px">海外平台</h3>
+    <div class="form-row" style="flex-wrap:wrap">${grp('海外')}</div>
+    <h3 style="font-size:15px;margin:16px 0 8px">其他自定义平台</h3>
+    <div id="b_social_custom">${customRows||''}</div>
+    <button class="btn sm ghost" type="button" onclick="addSocialRow()">+ 添加自定义平台</button>
+    <div id="b_social_custom_preview" style="margin-top:10px;font-size:12.5px;color:#9a9eaa"></div>
   </div>
-`;
+  <div class="card"><div class="actions" style="margin:0"><button class="btn ghost" onclick="saveBrand(false)">仅保存</button><button class="btn" onclick="saveBrand(true)">保存并发布</button></div></div>`;
+  // live preview of what the frontend will receive
+  const refreshPreview=()=>{
+    const out=[];
+    document.querySelectorAll('[data-social-key]').forEach(el=>{ if(el.value.trim()){ const meta=SOCIAL_PLATFORMS.find(x=>x[1]===el.dataset.socialKey)||[]; out.push((meta[2]||el.dataset.socialKey)+': '+el.value.trim()); } });
+    document.querySelectorAll('[data-custom-row]').forEach(r=>{ const n=r.querySelector('[data-cc="name"]').value.trim(), u=r.querySelector('[data-cc="url"]').value.trim(); if(n||u) out.push((n||'自定义')+': '+u); });
+    const pv=document.getElementById('b_social_custom_preview'); if(pv) pv.textContent = out.length ? ('前台将收到 '+out.length+' 个社媒平台：' + out.join(' · ')) : '尚未填写任何社媒平台，前台不显示社媒区块。';
+  };
+  window._socialPreview=refreshPreview;
+  c.addEventListener('input',e=>{ if(e.target&&(e.target.matches('[data-social-key]')||e.target.matches('[data-cc]'))) refreshPreview(); });
+  refreshPreview();
 }
-async function saveMailConfig(){
-  const g=id=>document.getElementById(id).value;
-  const chk=id=>document.getElementById(id).checked?'1':'0';
-  const data={smtp_host:g('m_host'),smtp_port:g('m_port'),smtp_user:g('m_user'),smtp_password:g('m_pass'),notify_email:g('m_notify'),mail_on_publish:chk('m_onpublish'),auto_reply_enabled:chk('m_ar_en'),auto_reply_subject:g('m_ar_subject'),auto_reply_body:g('m_ar_body')};
-  await api('/email/settings',{method:'PUT',body:JSON.stringify(data)});toast('配置已保存');
+function addSocialRow(){
+  const box=document.getElementById('b_social_custom');
+  const d=document.createElement('div'); d.className='form-row'; d.setAttribute('data-custom-row',''); d.style.marginBottom='8px';
+  d.innerHTML=`<div><label>平台名称</label><input data-cc="name" placeholder="如 豆瓣 / Discord"></div><div><label>链接或账号</label><input data-cc="url" placeholder="https://..."></div><div style="display:flex;align-items:flex-end"><button class="btn sm danger" type="button" onclick="this.closest('[data-custom-row]').remove()">删</button></div>`;
+  box.appendChild(d);
+  d.querySelectorAll('input').forEach(el=>el.addEventListener('input',()=>{ if(window._socialPreview) window._socialPreview(); }));
 }
-async function sendTestMail(){
-  try{ await saveMailConfig(); }catch(e){}
-  const to=document.getElementById('m_notify').value||document.getElementById('m_user').value;
-  if(!to){toast('请先填发件账号或通知邮箱');return}
-  toast('正在发送测试邮件…');
-  try{ const r=await api('/email/test',{method:'POST',body:JSON.stringify({to})}); toast('✅ '+r.message+' → '+r.to); }catch(e){toast('❌ '+e.message)}
+async function saveBrand(publish){
+  const g=id=>{const el=document.getElementById(id);return el?el.value.trim():''};
+  const data={site_name:g('b_name'),site_description:g('b_desc'),site_url:g('b_site_url'),site_phone:g('b_phone'),site_phone2:g('b_phone2'),contact_email:g('b_email'),site_address:g('b_address'),
+    theme_primary:g('b_theme_primary_hex')||g('b_theme_primary'),theme_bg:g('b_theme_bg_hex')||g('b_theme_bg'),theme_text:g('b_theme_text_hex')||g('b_theme_text'),theme_accent:g('b_theme_accent_hex')||g('b_theme_accent')};
+  document.querySelectorAll('[data-social-key]').forEach(el=>{ data[el.dataset.socialKey]=el.value.trim(); });
+  const custom=[];
+  document.querySelectorAll('[data-custom-row]').forEach(r=>{ const n=r.querySelector('[data-cc="name"]').value.trim(), u=r.querySelector('[data-cc="url"]').value.trim(); if(n||u) custom.push({name:n,url:u}); });
+  data.social_custom=JSON.stringify(custom);
+  try{
+    const r=await api('/settings',{method:'PUT',body:JSON.stringify(data)});
+    if(r&&r.updated){ try{ applySite(r.updated); }catch(e){} }
+    toast('已保存');
+    if(publish){ toast('已保存，正在发布…'); try{ await api('/publish',{method:'POST',body:'{}'}); toast('已保存并发布'); }catch(e){ toast('已保存，但发布失败：'+e.message); } }
+  }catch(e){ toast(e.message); }
 }
 async function viewAppearance(id,c){
   const s=await api('/settings');
@@ -1161,10 +1581,10 @@ async function viewAppearance(id,c){
   c.innerHTML=`<div class="card"><h2>后台界面配色</h2>
     <div class="hint">这里只调整<b>后台管理界面</b>的配色，保存后立即生效，<b>不会影响官网前台</b>。字体/布局属于设计层，不在这里改。</div>
     <div class="form-row" style="margin-top:20px">
-      <div><label>品牌主色（按钮/强调）</label><div style="display:flex;gap:10px;align-items:center"><input type="color" id="c_primary" value="${primary}" style="width:56px;padding:3px;height:42px;cursor:pointer"><input type="text" id="c_primary_hex" value="${primary}" style="flex:1"></div></div>
-      <div><label>页面背景色</label><div style="display:flex;gap:10px;align-items:center"><input type="color" id="c_bg" value="${bg}" style="width:56px;padding:3px;height:42px;cursor:pointer"><input type="text" id="c_bg_hex" value="${bg}" style="flex:1"></div></div>
-      <div><label>正文文字色</label><div style="display:flex;gap:10px;align-items:center"><input type="color" id="c_text" value="${text}" style="width:56px;padding:3px;height:42px;cursor:pointer"><input type="text" id="c_text_hex" value="${text}" style="flex:1"></div></div>
-      <div><label>浅色强调背景</label><div style="display:flex;gap:10px;align-items:center"><input type="color" id="c_accent" value="${accent}" style="width:56px;padding:3px;height:42px;cursor:pointer"><input type="text" id="c_accent_hex" value="${accent}" style="flex:1"></div></div>
+      <div><label>品牌主色（按钮/强调）</label><div class="file-row"><input type="color" id="c_primary" value="${primary}" style="width:56px;padding:3px;height:42px;cursor:pointer"><input type="text" id="c_primary_hex" value="${primary}" style="flex:1"></div></div>
+      <div><label>页面背景色</label><div class="file-row"><input type="color" id="c_bg" value="${bg}" style="width:56px;padding:3px;height:42px;cursor:pointer"><input type="text" id="c_bg_hex" value="${bg}" style="flex:1"></div></div>
+      <div><label>正文文字色</label><div class="file-row"><input type="color" id="c_text" value="${text}" style="width:56px;padding:3px;height:42px;cursor:pointer"><input type="text" id="c_text_hex" value="${text}" style="flex:1"></div></div>
+      <div><label>浅色强调背景</label><div class="file-row"><input type="color" id="c_accent" value="${accent}" style="width:56px;padding:3px;height:42px;cursor:pointer"><input type="text" id="c_accent_hex" value="${accent}" style="flex:1"></div></div>
     </div>
     <div class="ai-box" style="background:var(--muted);border-color:var(--border)"><h3 style="color:var(--primary)">实时预览（后台界面）</h3>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -1205,8 +1625,8 @@ async function viewUsers(id,c){
     const items=d.items||[];
     window._usersCache=items;
     usersHtml=`<div class="card"><div class="toolbar"><h2 style="margin:0">用户管理 (${items.length})</h2><div class="spacer"></div><button class="btn" onclick="openUserModal()">+ 新增用户</button></div>
-      <div class="hint">统一管理后台登录账号：管理员拥有全部权限；内容编辑可管理文章、页面文案、FAQ 与 SEO 基础；客服只能查看和处理 智能客服会话与询盘。新增账号后直接用同一账号登录后台即可，无需注册其他系统。</div>
-      <div style="overflow-x:auto;margin-top:12px"><table><thead><tr><th>用户名</th><th>显示名称</th><th>角色</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead><tbody>
+      <div class="hint">统一管理后台登录账号：管理员拥有全部权限；内容编辑仅可管理文章、页面文案、FAQ 与媒体库；客服仅可查看和处理智能客服会话与询盘。新增账号后直接用同一账号登录后台即可，无需注册其他系统。</div>
+      <div style="overflow-x:auto;margin-top:12px"><table class="wide"><thead><tr><th>用户名</th><th>显示名称</th><th>角色</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead><tbody>
       ${items.map(u=>`<tr><td><b>${esc(u.username)}</b></td><td>${esc(u.display_name||'—')}</td><td><span class="tag">${esc(rl[u.role]||u.role)}</span></td><td><span class="tag ${u.status==='disabled'?'draft':'pub'}">${u.status==='disabled'?'已停用':'正常'}</span></td><td style="font-size:13px">${esc((u.created_at||'').slice(0,16))}</td><td><button class="btn sm ghost" onclick="openUserModal(${u.id})">编辑</button>${u.username!=='admin'?` <button class="btn sm ghost" onclick="toggleUserStatus(${u.id},'${u.status==='disabled'?'active':'disabled'}')">${u.status==='disabled'?'启用':'停用'}</button> <button class="btn sm danger" onclick="deleteUser(${u.id},'${esc(u.username)}')">删</button>`:''}</td></tr>`).join('')}
       </tbody></table></div></div>`;
   }
@@ -1312,7 +1732,7 @@ function ensureCsFrame(view){
   return window._csFrame;
 }
 function maybePreloadCs(){
-  if(ME.role==='editor'||window._csFrame) return;
+  if(!SITE.features.smartCs||ME.role==='editor'||window._csFrame) return;
   setTimeout(function(){ try{ ensureCsFrame('dash'); }catch(e){} }, 900);
 }
 function gotoNeedsHuman(){
@@ -1320,6 +1740,7 @@ function gotoNeedsHuman(){
   navigate('aics');
 }
 async function viewSmartCs(id,c){
+  if(!SITE.features.smartCs){ c.style.display=''; c.innerHTML='<div class="card"><h2>智能客服</h2><div class="hint">智能客服模块未启用：在后台 config.json 配置 <code>csBaseUrl</code>（及 <code>csAdminUrl</code> / <code>csAdminFile</code>）后重启即可启用。</div></div>'; return; }
   const tabs=smartTabs();
   if(!tabs.some(t=>t[0]===window._aicsView)) window._aicsView=tabs[0][0];
   const view=window._aicsView;
@@ -1367,7 +1788,7 @@ async function viewBackup(id,c){
   const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.round((n||0)/1024)+' KB';
   c.innerHTML=`<div class="card"><div class="toolbar" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">备份恢复</h2><div class="spacer"></div><button class="btn" onclick="createBackupNow()">立即备份</button><button class="btn ghost" onclick="downloadBackup()">下载当前数据库</button></div>
   <div class="hint">系统每天自动备份一次（保留最近 20 份）。恢复备份会用所选备份覆盖当前数据库并自动重启服务，请谨慎操作（恢复前系统会自动再备份一份当前数据）。</div>
-  ${list.length?`<div style="overflow-x:auto"><table style="margin-top:14px"><thead><tr><th>备份文件</th><th>大小</th><th>时间</th><th>操作</th></tr></thead><tbody>${list.map(b=>`<tr><td><b>${esc(b.name)}</b></td><td>${kb(b.size)}</td><td>${esc(fmtDt(String(b.mtime||'').replace('T',' ')))}</td><td style="white-space:nowrap"><button class="btn sm ghost" onclick="downloadBackupFile('${esc(b.name)}')">下载</button> <button class="btn sm danger" onclick="restoreBackup('${esc(b.name)}')">恢复</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">暂无备份，点击「立即备份」创建</div>'}
+  ${list.length?`<div style="overflow-x:auto"><table class="wide" style="margin-top:14px"><thead><tr><th>备份文件</th><th>大小</th><th>时间</th><th>操作</th></tr></thead><tbody>${list.map(b=>`<tr><td><b>${esc(b.name)}</b></td><td>${kb(b.size)}</td><td>${esc(fmtDt(String(b.mtime||'').replace('T',' ')))}</td><td style="white-space:nowrap"><button class="btn sm ghost" onclick="downloadBackupFile('${esc(b.name)}')">下载</button> <button class="btn sm danger" onclick="restoreBackup('${esc(b.name)}')">恢复</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">暂无备份，点击「立即备份」创建</div>'}
   </div>
   <div class="card"><h2>备份内容</h2><div class="hint">
     备份包含：文章、页面文案、FAQ、询盘线索、站点设置、SEO 配置等全部数据库数据。<br>
@@ -1386,6 +1807,12 @@ async function restoreBackup(name){
 // ---- 全局搜索 ----
 let _gsTimer=null;
 function closeSearchDrop(){ const d=document.getElementById('searchDrop'); if(d) d.style.display='none'; }
+document.addEventListener('keydown',function(e){
+  if(e.key==='/'&&!/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||'')&&!document.querySelector('.modal-mask')){ const g=document.getElementById('globalSearch'); if(g&&g.offsetParent){ e.preventDefault(); g.focus(); } }
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){ const g=document.getElementById('globalSearch'); if(g&&g.offsetParent){ e.preventDefault(); g.focus(); g.select&&g.select(); } }
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){ const m=document.querySelector('.modal-mask .modal-save .btn:not(.ghost), .modal-mask .actions .btn:not(.ghost)'); if(m){ e.preventDefault(); m.click(); } }
+});
+function productModalFromSearch(id){ navigate('products'); setTimeout(()=>productModal(id), 400); }
 function onGlobalSearch(v){
   clearTimeout(_gsTimer);
   const q=(v||'').trim();
@@ -1399,6 +1826,9 @@ function onGlobalSearch(v){
       const item=(txt,click)=>`<div onclick="${click}" style="padding:9px 10px;border-radius:8px;cursor:pointer;font-size:14px" onmouseover="this.style.background='#f5f3ff'" onmouseout="this.style.background=''">${txt}</div>`;
       if((r.inquiries||[]).length){ html+=grp('询盘'); r.inquiries.forEach(x=>{ html+=item('<b>'+esc(x.name)+'</b> <span style="color:#8a8fa3;font-size:12.5px">'+esc(x.email||'')+(x.topic?' · '+esc(x.topic):'')+'</span>', 'closeSearchDrop();openInquiry('+x.id+')'); }); }
       if((r.articles||[]).length){ html+=grp('文章'); r.articles.forEach(x=>{ html+=item('<b>'+esc(x.title)+'</b> <span style="color:#8a8fa3;font-size:12.5px">'+(x.status==='published'?'已发布':x.status==='draft'?'草稿':x.status==='scheduled'?'定时':'仅AI')+'</span>', 'closeSearchDrop();editArticle('+x.id+')'); }); }
+      if((r.products||[]).length){ html+=grp('产品'); r.products.forEach(x=>{ html+=item('<b>'+esc(x.name)+'</b> <span style="color:#8a8fa3;font-size:12.5px">'+esc([x.model,x.sku].filter(Boolean).join(' · ')||'')+'</span>', 'closeSearchDrop();productModalFromSearch('+x.id+')'); }); }
+      if((r.customers||[]).length){ html+=grp('客户案例'); r.customers.forEach(x=>{ html+=item(esc(x.name)+(x.industry?' <span style="color:#8a8fa3;font-size:12.5px">'+esc(x.industry)+'</span>':''), 'closeSearchDrop();customerModal('+x.id+')'); }); }
+      if((r.pagesx||[]).length){ html+=grp('页面内容'); r.pagesx.forEach(x=>{ html+=item(esc(x.name)+' <span style="color:#8a8fa3;font-size:12.5px">'+esc(x.file)+'</span>', 'closeSearchDrop();pageCustomModal('+x.id+')'); }); }
       if((r.faqs||[]).length){ html+=grp('常见问题'); r.faqs.forEach(x=>{ html+=item(esc(x.question), 'closeSearchDrop();navigate(\'faqs\')'); }); }
       if((r.pages||[]).length){ html+=grp('页面文案'); r.pages.forEach(x=>{ html+=item(esc(x.label||x.page_file)+' <span style="color:#8a8fa3;font-size:12.5px">'+esc(x.page_file)+'</span>', 'closeSearchDrop();window._pcSel=\''+String(x.page_file).replace(/'/g,'')+'\';navigate(\'pages\')'); }); }
       drop.innerHTML=html||'<div style="padding:16px;text-align:center;color:#9a9eaa;font-size:13px">没有找到相关内容</div>';
@@ -1410,7 +1840,7 @@ document.addEventListener('click',function(e){ const d=document.getElementById('
 
 // boot
 if(token){
-  api('/me').then(d=>{applyMe(d.user);document.getElementById('login').style.display='none';document.getElementById('app').style.display='flex';loadAdminTheme();navigate(ME.role==='agent'?'aics':'dashboard')}).catch(()=>showLogin());
+  api('/me').then(async d=>{applyMe(d.user);applySite(d);document.getElementById('login').style.display='none';document.getElementById('app').style.display='flex';loadAdminTheme();startInqBadgePoll();navigate(ME.role==='agent'?(SITE.features.smartCs?'aics':'inquiries'):'dashboard')}).catch(()=>showLogin());
 }else showLogin();
 </script>
 </body>

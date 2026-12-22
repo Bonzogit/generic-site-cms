@@ -1,83 +1,104 @@
-# Generic Site CMS · 模板驱动的 B2B 独立站后台
+# Generic Template CMS v2
 
-一套「**后台内核 + 模板契约 + 静态构建器**」的建站系统：后台负责内容（文章 / FAQ / 页面文案 / SEO / 主题 / 询盘 / 客服 / 统计 / 备份），模板只管长相，`build.py` 把两者拼成可部署的静态站。换一套模板 = 多写一份 `template.json`，后台完全复用。
+配置驱动的通用模板建站后台：一套 Node + SQLite 后台，前端由 `templates/<id>/` 的静态模板 + `template.json` 契约决定；改内容、录询盘、看统计、发布静态站，全程不写站点硬编码。
 
-配套 **AI 技能**在 `skill/`，根目录 [`SKILL.md`](SKILL.md) 是给任何 AI 的通用作业说明。
+- 后台：Express + better-sqlite3 + JWT，单页管理界面
+- 构建：`build.py`（纯标准库）把模板 + 数据库内容渲染成完整静态站
+- 前台增强：`assets/site-runtime.js` 负责访问统计、询盘表单、WhatsApp/Cookie 浮层
+- 模板契约：见 [docs/TEMPLATE_INTEGRATION.md](docs/TEMPLATE_INTEGRATION.md)
+- 部署与全部配置项：见 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+
+## 快速开始
+
+```bash
+cd app
+npm install --omit=dev
+cp config.example.json config.json   # 修改 jwtSecret / internalSecret（>=32 位随机串）
+# Linux/macOS:
+CMS_CONFIG=$PWD/config.json ADMIN_PASSWORD='强密码' node server.js
+# Windows（Git Bash）:
+CMS_CONFIG="$(pwd -W)/config.json" ADMIN_PASSWORD='强密码' node server.js
+```
+
+打开 `http://127.0.0.1:18900`，登录后在「用户与账号」「官网外观」等页面配置即可；新库默认自带示例模板 `aeline`，可在「外观/设置」里把 `template_id` 指向 `app/templates/` 下任一模板目录。
+
+## 功能一览
+
+- 账号与权限：`admin`（全部）/ `editor`（文章、页面文案、FAQ、媒体）/ `agent`（智能客服、询盘），登录失败 5 次锁 15 分钟，全部写操作记审计日志
+- 内容：文章（草稿/已发布/定时/仅 AI 可见、自动 slug、SEO/GEO 自动提炼、预览）、FAQ（排序/批量导入）、页面文案槽位；**B2B 产品管理**（名称/分类/子分类/品牌/型号/SKU/价格/MOQ/图库/PDF/视频/卖点/规格参数/应用/认证/定制/标签/推荐/排序/状态/SEO，搜索筛选 + 批量操作 + 复制 + 图片上传）、**产品分类**、**客户案例**、**页面内容**（任意页面/覆盖模板页，7 种类型预设）、**询盘漏斗**（新询盘/已读/已回复/已报价/已成交/已丢单 + 优先级 + 负责人 + 跟进时间 + 丢单原因 + 产品询价字段 + 跟进记录）、**国内外 23+ 社媒平台 + 自定义平台**
+- 获客：公开询盘接口（蜜罐 + 时间戳防重放 + 频率限制）、CSV 导出、跟进备注与下次跟进时间、邮件通知/自动回复（SMTP）、邮件订阅
+- 统计：JS 埋点采集访问（来源渠道/搜索/AI/社媒识别）、仪表盘、近 N 天报表、热页与询盘转化
+- SEO：页面 SEO 字段、`sitemap.xml`、`robots.txt`、`llms.txt` / `llms-full.txt`、IndexNow、百度推送、AI 爬虫可达性自检、可选 access log 抓取监测
+- 发布：一键重建静态站（`build.py` 或自定义 `buildCommand`），可选 `publishHook` 做同步/清缓存；定时文章自动上线
+- 可选模块：智能客服（`csBaseUrl`，未配置时后台与前台都自动隐藏/关闭）、产品页（模板 `products`）、多语言（本期不内置）
+
+## 发布方式：改完自动生效的静动态分离方案
+
+本后台分两条通道：
+
+1. **前台静态站**（`siteRoot`）：由 `build.py` 生成 HTML/CSS/JS。文章（已发布/定时到期）、页面文案槽位、页面 SEO、FAQ、主题色、联系方式、sitemap/robots/llms.txt、`site-runtime.js` 注入 —— 这些**都在发布时写入静态文件**。文章有 `scheduled` 状态（`publish_at` 到点自动转已发布并重建），定时任务每 60 秒检查一次。
+2. **实时接口**（反代到后台 Node 服务）：`/api/track`、`/api/inquiry`、`/api/subscribe`、`/api/site-config`、`/site-runtime.js`、`/cms-uploads/*` —— 这些**不走静态文件，由后台实时响应**，所以访客提交询盘/订阅/统计不需重新发布。
+
+反代规则（Nginx 示例，Caddy 同理）：
+
+```nginx
+server {
+  server_name example.com www.example.com;
+  root /var/www/example.com;          # = config.json 的 siteRoot
+
+  # 实时接口先于静态
+  location ~ ^/(api/(track|inquiry|subscribe|site-config)|site-runtime\.js$|cms-uploads/) {
+    proxy_pass http://127.0.0.1:18900;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  }
+  # 后台管理（建议单独子域或限制 IP）
+  location /admin/ {
+    proxy_pass http://127.0.0.1:18900/;
+  }
+  location / { try_files $uri $uri/ /index.html; }
+}
+```
+
+**修改后何时生效一览**
+
+| 后台改了什么 | 立即生效（不需发布） | 需点「一键发布」 |
+|---|---|---|
+| 页面上记录访问统计、提交询盘、订阅 | ✅ 实时接口写入 DB | — |
+| 改网站名称/电话/邮箱/WhatsApp/Cookie 提示（前台浮层与表单） | ✅ `/api/site-config` 实时读 | 静态页里的联系方式仍要发布才更新（由 `contact.replace` 替换进去） |
+| 改文章、页面文案、FAQ、SEO、主题色、全站脚本注入、staging | — | ✅ 写入静态文件 |
+| 上传图片 | ✅ 立即可由 `/cms-uploads/xx` 访问 | ✅ 旧静态页引用需发布 |
+| 开/关智能客服、站点配置、账号/权限、备份 | 后台即时 | — |
+
+> 想把「改文章/文案」也做到不发布即生效，就把前台改成读取页面 JSON（模板里写占位符，构建器输出 `.json`，运行时拉取）—— 这是 v3 方向，当前 v2 选择「静态构建 + 实时捕获」兼顾 SEO 与速度。
+
+## 自测
+
+```bash
+python tests/test_v2.py          # 85 项端到端断言：真实起服务 + 登录 + CRUD + 发布 + 预览 + 询盘 + 统计 + 上传 + 备份 + 静态源码卫生检查
+python tests/test_v2.py --keep   # 保留临时站点目录便于人工检查
+```
 
 ## 目录
 
 ```
-app/                     后台与构建器（部署时复制到实例目录，如 /opt/generic-cms-<id>）
-  server.js              Express 后台：认证/角色/文章/FAQ/页面文案/SEO/询盘/统计/客服代理/发布
-  build.py               静态站构建器：槽位替换、SEO/OG/JSON-LD、FAQ、文章页、sitemap/robots/llms.txt
-  public/index.html      管理后台单页
-  assets/site-runtime.js 前台运行时：统计归因、WhatsApp/Cookie 挂件、表单校验与提交
-  optimizer.js           图片优化
-  schema.sql             SQLite 表结构
-  templates/aeline/      完整示例模板（template.json + 208 个源码文件，可直接构建）
-  tests/test_generic.py  端到端测试（13 组 84 项）
-cs/                      独立智能客服（Node + SQLite，前台挂件 /ai-cs/cs-widget.js）
-skill/                   给 AI 的通用技能
-  SKILL.md               作业流程与验收
-  library.json           模板库连接配置（目录页 / demo 规则 / 源站 IP）
-  references/            template-integration.md · deploy.md · prompts.md
-  scripts/               fetch_template.py · validate_template.py · new_site.py
+app/          # 可直接运行的后台服务与构建器
+scripts/      # new_site.py：一键生成新站点的 config/目录/systemd 单元
+tests/        # 端到端自测
+docs/         # 模板契约、部署文档
 ```
 
-## 后台能力一览
+## 仓库结构
 
-- 角色：`admin`（全部）/ `editor`（内容与发布）/ `agent`（询盘与客服）
-- 内容：文章（草稿 / 定时 / 发布 / 仅 AI 可见 / 按模板预览）、FAQ（增删改排序、批量导入、FAQPage 结构化数据、同步客服知识库）、页面文案（槽位）、每页 SEO（标题/描述/封面/noindex）
-- 外观与设置：主题色（CSS 变量注入）、联系方式全站替换、WhatsApp/Cookie 挂件、通知（SMTP/自动回复）、全站脚本注入、站长验证、测试屏蔽 `staging_mode`
-- 获客与数据：询盘管理（跟进记录、负责人、导出）、访问统计（UTM/搜索/AI/社媒归因）、操作日志、备份恢复、一键发布
-
-## 什么时候用它（给 AI 的判断）
-
-本技能只解决「**前端定稿之后**」的事：把定稿的静态模板接后台、开新站、结构改版后的回归。不是所有需求都跑全流程：
-
-| 处境 | 用不用 | 做什么 |
-|---|---|---|
-| 刚选好模板、还没改前端 | 只用镜像 | `fetch_template.py` 拉下来就停，去改前端 |
-| 前端定稿，要接后台 / 开新站 | 用全流程 | `template.json` → 校验 → 预检 → `new_site.py` → 验收 |
-| 定稿后小改（图/字/版式） | 只做回归 | 改 source → 更新说明书 → 校验 → 预检 → 重建 |
-| 改文章、FAQ、文案、颜色、SEO、联系方式 | 不用 | 直接登录后台改，保存并发布 |
-| 模板库之外的全新设计稿 | 不直接用 | 先做成静态 HTML/CSS 模板，再写说明书 |
-
-**顺序铁律：前端定稿 → 写说明书 → 校验 → 预检 → 建站。** 前端结构一改，说明书必须跟着回归。
-
-## 快速开始（给 AI 用）
-
-1. 读 [`SKILL.md`](SKILL.md) 与 `skill/references/template-integration.md`、`deploy.md`。
-2. 镜像模板：`python3 skill/scripts/fetch_template.py --url <demo_url> --out app/templates/<id>/source [--origin ... --host ...]`
-3. 参照 `app/templates/aeline/template.json` 生成 `app/templates/<id>/template.json`，然后 `validate_template.py --dir app/templates/<id>` 到 `ok=true`。
-4. 服务器上建站：`sudo python3 skill/scripts/new_site.py --repo <仓库路径> --id <id> --domain <域名> --admin-domain <后台域名> --template <id>`（先 `--dry-run`）。
-5. 配 DNS / 反代，按 `references/template-integration.md` 的九项验收走一遍。
-
-给 AI 可直接复制的提示词见 `skill/references/prompts.md`。
-
-## 手动部署摘要（首个实例）
-
-```bash
-git clone https://github.com/Bonzogit/generic-site-cms /opt/generic-site-cms
-sudo cp -a /opt/generic-site-cms/app /opt/generic-cms
-cd /opt/generic-cms && npm ci --omit=dev
-# 初始化 data/cms.db（schema.sql + 管理员账号）后：
-sudo python3 /opt/generic-cms/build.py
 ```
-后台服务：`node server.js`（systemd 托管），前台静态目录默认 `/var/www/<域名>`，由 `settings.site_url` 与构建器默认值决定。完整说明与排错见 `skill/references/deploy.md`。
-
-## 测试
-
-```bash
-# 在实例目录下，针对一套已启动的实例（会写入测试数据，别对着客户生产站跑）
-GENERIC_ADMIN_PASSWORD='<后台管理员密码>' TEST_API_BASE=http://127.0.0.1:<cms_port>/api \
-  TEST_SITE_BASE=https://<域名> python3 tests/test_generic.py
+app/       # 后台服务 + 静态构建器 + 单页管理界面 + 示例模板（aeline）
+docs/      # TEMPLATE_INTEGRATION.md（模板契约 v2 / B2B 模块 / 删除清单）、DEPLOYMENT.md（配置项与部署）
+scripts/   # new_site.py：生成新站点 config.json + 目录 + systemd 单元
+tests/     # test_v2.py：端到端自测（112 项断言）
+skill/     # 模板集成与开站技能脚本（fetch_template / validate_template / new_site / seo_geo_audit）
+cs/        # 可选智能客服服务（独立 Node 服务，后台 `csBaseUrl` 配置后启用）
+SKILL.md   # 给 AI 的开站技能说明
 ```
 
-说明：测试套件默认站点里已有 3 篇基线文章、4 条基线 FAQ。全新空站跑测试时，约 13 条依赖基线的断言会失败（其余 70+ 项通过），先手动发 3 篇文章、加 4 条 FAQ 再跑即可全绿。
-
-## 注意
-
-- 仓库不含任何数据库、上传文件、令牌与真实密码；`data/` 与 `node_modules/` 被 `.gitignore` 忽略。
-- `new_site.py` 每个新站都是独立目录 + 独立端口 + 独立数据库；不会触碰已有实例。
-- 模板库是用户自有资源，连接方式集中在 `skill/library.json`，换库只改这个文件。
+> 本仓库 v2 基于 `jiwai-cms2` 通用化重写：去掉全部站点硬编码，新增 B2B 产品/分类/客户案例/页面内容/社媒 23+ 平台/询盘漏斗/任意页面管理与动态集合渲染；模板库接入与「不用就删」清单见 `docs/TEMPLATE_INTEGRATION.md` 第 6 节。

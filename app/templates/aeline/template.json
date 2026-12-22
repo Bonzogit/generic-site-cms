@@ -2,7 +2,6 @@
   "id": "aeline",
   "name": "Aeline — Business & AI Consulting",
   "version": "1.0.0",
-  "site_url": "https://aeline.nbshunyikeji.com",
   "source": "source",
   "pages": [
     {
@@ -12,8 +11,18 @@
       "title": "Aeline — Building the future with AI and strategy",
       "description": "Aeline helps organizations unlock growth and efficiency through data-driven consulting and intelligent automation.",
       "slots": [
-        { "slot": "h1", "label": "首屏主标题", "default": "Building the future with AI and strategy", "regex": "(<h1\\b[^>]*>)([\\s\\S]*?)(</h1>)" },
-        { "slot": "lead", "label": "首屏引导语", "default": "We help organizations unlock growth and efficiency through data-driven consulting and intelligent automation.", "regex": "(<h1\\b[\\s\\S]*?</h1>[\\s\\S]{0,400}?<div[^>]*hero-text=\"\"[^>]*>)([\\s\\S]*?)(</div>)" }
+        {
+          "slot": "h1",
+          "label": "首屏主标题",
+          "default": "Building the future with AI and strategy",
+          "regex": "(<h1\\b[^>]*>)([\\s\\S]*?)(</h1>)"
+        },
+        {
+          "slot": "lead",
+          "label": "首屏引导语",
+          "default": "We help organizations unlock growth and efficiency through data-driven consulting and intelligent automation.",
+          "regex": "(<h1\\b[\\s\\S]*?</h1>[\\s\\S]{0,400}?<div[^>]*hero-text=\"\"[^>]*>)([\\s\\S]*?)(</div>)"
+        }
       ]
     },
     {
@@ -23,8 +32,18 @@
       "title": "About Aeline — Empowering businesses through strategy and AI",
       "description": "We are a consulting and AI innovation firm dedicated to helping organizations think smarter, move faster, and grow stronger.",
       "slots": [
-        { "slot": "h1", "label": "首屏主标题", "default": "Empowering businesses through strategy and AI", "regex": "(<h1\\b[^>]*>)([\\s\\S]*?)(</h1>)" },
-        { "slot": "lead", "label": "首屏引导语", "default": "We are a consulting and AI innovation firm dedicated to helping organizations think smarter, move faster, and grow stronger.", "regex": "(<h1\\b[\\s\\S]*?</h1>[\\s\\S]{0,400}?<div[^>]*hero-text=\"\"[^>]*>)([\\s\\S]*?)(</div>)" }
+        {
+          "slot": "h1",
+          "label": "首屏主标题",
+          "default": "Empowering businesses through strategy and AI",
+          "regex": "(<h1\\b[^>]*>)([\\s\\S]*?)(</h1>)"
+        },
+        {
+          "slot": "lead",
+          "label": "首屏引导语",
+          "default": "We are a consulting and AI innovation firm dedicated to helping organizations think smarter, move faster, and grow stronger.",
+          "regex": "(<h1\\b[\\s\\S]*?</h1>[\\s\\S]{0,400}?<div[^>]*hero-text=\"\"[^>]*>)([\\s\\S]*?)(</div>)"
+        }
       ]
     },
     {
@@ -34,8 +53,18 @@
       "title": "Services — Aeline",
       "description": "From strategy to implementation, we create solutions that deliver measurable impact.",
       "slots": [
-        { "slot": "h1", "label": "首屏主标题", "default": "Smarter strategy. Powered by AI.", "regex": "(<h1\\b[^>]*>)([\\s\\S]*?)(</h1>)" },
-        { "slot": "lead", "label": "首屏引导语", "default": "From strategy to implementation, we create solutions that deliver measurable impact.", "regex": "(<h1\\b[\\s\\S]*?</h1>[\\s\\S]{0,500}?<div[^>]*hero-text=\"\"[^>]*>)([\\s\\S]*?)(</div>)" }
+        {
+          "slot": "h1",
+          "label": "首屏主标题",
+          "default": "Smarter strategy. Powered by AI.",
+          "regex": "(<h1\\b[^>]*>)([\\s\\S]*?)(</h1>)"
+        },
+        {
+          "slot": "lead",
+          "label": "首屏引导语",
+          "default": "From strategy to implementation, we create solutions that deliver measurable impact.",
+          "regex": "(<h1\\b[\\s\\S]*?</h1>[\\s\\S]{0,500}?<div[^>]*hero-text=\"\"[^>]*>)([\\s\\S]*?)(</div>)"
+        }
       ]
     },
     {
@@ -45,8 +74,18 @@
       "title": "Insights & Blog — Aeline",
       "description": "Latest insights and trends on strategy, AI and growth.",
       "slots": [
-        { "slot": "h1", "label": "首屏主标题", "default": "Latest insights and trends", "regex": "(<h1\\b[^>]*>)([\\s\\S]*?)(</h1>)" },
-        { "slot": "lead", "label": "首屏引导语", "default": "Whether you’re optimizing today or building for tomorrow, we help you move faster with confidence.", "regex": "(<h1\\b[\\s\\S]*?</h1>[\\s\\S]{0,500}?<div[^>]*hero-text=\"\"[^>]*>)([\\s\\S]*?)(</div>)" }
+        {
+          "slot": "h1",
+          "label": "首屏主标题",
+          "default": "Latest insights and trends",
+          "regex": "(<h1\\b[^>]*>)([\\s\\S]*?)(</h1>)"
+        },
+        {
+          "slot": "lead",
+          "label": "首屏引导语",
+          "default": "Whether you’re optimizing today or building for tomorrow, we help you move faster with confidence.",
+          "regex": "(<h1\\b[\\s\\S]*?</h1>[\\s\\S]{0,500}?<div[^>]*hero-text=\"\"[^>]*>)([\\s\\S]*?)(</div>)"
+        }
       ]
     },
     {
@@ -56,8 +95,18 @@
       "title": "Contact — Aeline",
       "description": "Reach out today — tell us about your business and we will get back to you within two business days.",
       "slots": [
-        { "slot": "h1", "label": "首屏主标题", "default": "Reach out today", "regex": "(<h1\\b[^>]*>)([\\s\\S]*?)(</h1>)" },
-        { "slot": "lead", "label": "首屏引导语", "default": "Learn about our journey, mission, and the team driving innovation.", "regex": "(<h1\\b[\\s\\S]*?</h1>[\\s\\S]{0,400}?<div class=\"text-base text-color-secondary\">)([\\s\\S]*?)(</div>)" }
+        {
+          "slot": "h1",
+          "label": "首屏主标题",
+          "default": "Reach out today",
+          "regex": "(<h1\\b[^>]*>)([\\s\\S]*?)(</h1>)"
+        },
+        {
+          "slot": "lead",
+          "label": "首屏引导语",
+          "default": "Learn about our journey, mission, and the team driving innovation.",
+          "regex": "(<h1\\b[\\s\\S]*?</h1>[\\s\\S]{0,400}?<div class=\"text-base text-color-secondary\">)([\\s\\S]*?)(</div>)"
+        }
       ]
     }
   ],
@@ -71,18 +120,33 @@
     "list_page": "blog.html",
     "detail_template": "blog_5-ways-ai-can-streamline-business-operations.html",
     "output_pattern": "post_{slug}.html",
-    "date_format": "%B %d, %Y"
+    "date_format": "%B %d, %Y",
+    "list_wrap": "<div role=\"list\" class=\"content-blog_wrap w-dyn-items\">"
   },
   "form": {
     "page": "contact-us_contact-us.html",
     "selector": "name=\"wf-form-Form\"",
-    "fields": { "name": "Name", "email": "Address", "phone": "", "message": "Message" }
+    "fields": {
+      "name": "Name",
+      "email": "Address",
+      "phone": "",
+      "message": "Message"
+    }
   },
   "contact": {
     "replace": [
-      ["Consulting@gmail.com", "{email}"],
-      ["\\+1 \\(123\\) 456-7890", "{phone}"],
-      ["\\+1\\(123\\)4567890", "{phone_digits}"]
+      [
+        "Consulting@gmail.com",
+        "{email}"
+      ],
+      [
+        "\\+1 \\(123\\) 456-7890",
+        "{phone}"
+      ],
+      [
+        "\\+1\\(123\\)4567890",
+        "{phone_digits}"
+      ]
     ]
   },
   "theme": {
@@ -98,11 +162,40 @@
     "runtime_script": "/site-runtime.js"
   },
   "static_pages": [
-    "home_home.html", "home_home-v2.html", "home_home-v3.html",
-    "about-us_about-us-2.html", "about-us_about-us-3.html",
-    "contact-us_contact-us-2.html", "contact-us_contact-us-3.html",
-    "pricing.html", "services_ai-strategy.html", "services_business-consulting.html", "services_data-insights.html",
-    "worker_cheyenne-george.html", "worker_zaire-dorwart.html",
-    "template_style-guide.html", "template_licensing.html"
-  ]
+    {
+      "file": "pricing.html"
+    },
+    {
+      "file": "services_ai-strategy.html"
+    },
+    {
+      "file": "services_business-consulting.html"
+    },
+    {
+      "file": "services_data-insights.html"
+    }
+  ],
+  "products": {
+    "enabled": true,
+    "list_page": "index.html",
+    "list_wrap": "<div class=\"site-product-grid\" data-site-render=\"products\" data-site-src=\"products\" data-site-base=\"\"></div>",
+    "insert_before": "<footer",
+    "heading": "Our Products",
+    "subheading": "Explore our LED lighting, solar and power tools — OEM & ODM supported.",
+    "limit": 6,
+    "detail_template": "pricing.html",
+    "detail_base": "pricing.html",
+    "detail_anchor": "<main",
+    "detail_body_placeholder": "<div data-product-detail>{{product_detail_html}}</div>",
+    "output_pattern": "product-{slug}.html",
+    "inquiry_page": "contact-us_contact-us.html"
+  },
+  "customers": {
+    "list_page": "index.html",
+    "list_wrap": "<div class=\"site-customer-grid\" data-site-render=\"customers\" data-site-src=\"customers\"></div>",
+    "insert_before": "<footer",
+    "heading": "Trusted by Global Customers",
+    "subheading": "Real projects delivered for retail, logistics and renewable energy teams.",
+    "output_pattern": ""
+  }
 }
