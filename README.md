@@ -31,7 +31,7 @@ CMS_CONFIG="$(pwd -W)/config.json" ADMIN_PASSWORD='强密码' node server.js
 - 统计：JS 埋点采集访问（来源渠道/搜索/AI/社媒识别）、仪表盘、近 N 天报表、热页与询盘转化
 - SEO：页面 SEO 字段、`sitemap.xml`、`robots.txt`、`llms.txt` / `llms-full.txt`、IndexNow、百度推送、AI 爬虫可达性自检、可选 access log 抓取监测
 - 发布：一键重建静态站（`build.py` 或自定义 `buildCommand`），可选 `publishHook` 做同步/清缓存；定时文章自动上线
-- 可选模块：智能客服（`csBaseUrl`，未配置时后台与前台都自动隐藏/关闭）、产品页（模板 `products`）、多语言（本期不内置）
+- 可选模块：智能客服（`cs/`，独立 Node 服务，**无 AI、纯本地知识库检索**，后台 `csBaseUrl` 配置后启用；未配置时后台与前台都自动隐藏/关闭）、产品页（模板 `products`）、多语言（本期不内置）
 
 ## 发布方式：改完自动生效的静动态分离方案
 
@@ -74,6 +74,38 @@ server {
 
 > 想把「改文章/文案」也做到不发布即生效，就把前台改成读取页面 JSON（模板里写占位符，构建器输出 `.json`，运行时拉取）—— 这是 v3 方向，当前 v2 选择「静态构建 + 实时捕获」兼顾 SEO 与速度。
 
+## 智能客服（`cs/`，无 AI 版）
+
+`cs/` 是独立运行的客服服务（Express + better-sqlite3 + 自带管理后台 + 官网挂件脚本），**不调用任何 AI 接口**：
+回复来自本地知识库检索（FAQ / 文章 / 后台手工录入），高置信直接回答、中置信给候选澄清、低置信兜底转人工，未命中的问题会在后台记录待补充。
+`ai-core.js` 里虽然保留了外部模型调用代码，但 `config.json` 的 `aiEnabled` 默认为 `false`，不改成 `true` 就不会触发。
+
+```bash
+cd cs
+npm install --omit=dev
+# 首次启动前写 cs/data/config.json（字段说明见 docs/DEPLOYMENT.md「智能客服服务」）
+node server.js
+```
+
+最小 `cs/data/config.json`：
+
+```json
+{
+  "port": 18911,
+  "host": "127.0.0.1",
+  "adminPassword": "改成强密码",
+  "siteName": "站点名 · 智能客服",
+  "contactEmail": "sales@example.com",
+  "cmsApiBase": "http://127.0.0.1:18950",
+  "cmsJwtSecret": "与 CMS config.json 的 jwtSecret 相同",
+  "cmsInternalSecret": "与 CMS config.json 的 internalSecret 相同",
+  "cmsDbPath": "/opt/generic-cms-v2/data/cms.db"
+}
+```
+
+然后在站点 `config.json` 里填 `csBaseUrl`（如 `http://127.0.0.1:18911`）、`csAdminFile`（`cs/public/index.html` 的绝对路径）、`csStatsDb`（`cs/data/cs.db` 的绝对路径），重启 CMS 即可：
+后台出现「客户服务 → 智能客服」，发布时 FAQ 与已发布文章自动同步进知识库；前台页面通过 `template.json` 的 `widgets.chat_script`（`/ai-cs/cs-widget.js`）注入挂件，`/ai-cs/*` 反代到客服端口（去掉 `/ai-cs` 前缀）。
+
 ## 自测
 
 ```bash
@@ -98,7 +130,7 @@ docs/      # TEMPLATE_INTEGRATION.md（模板契约 v2 / B2B 模块 / 删除清�
 scripts/   # new_site.py：生成新站点 config.json + 目录 + systemd 单元
 tests/     # test_v2.py：端到端自测（112 项断言）
 skill/     # 模板集成与开站技能脚本（fetch_template / validate_template / new_site / seo_geo_audit）
-cs/        # 可选智能客服服务（独立 Node 服务，后台 `csBaseUrl` 配置后启用）
+cs/        # 可选智能客服服务（独立 Node 服务，无 AI，本地知识库检索；后台 `csBaseUrl` 配置后启用）
 SKILL.md   # 给 AI 的开站技能说明
 ```
 

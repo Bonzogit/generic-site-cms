@@ -119,7 +119,7 @@ server {
   root /srv/generic-cms/acme/site;
   index index.html;
   location /api/ { proxy_pass http://127.0.0.1:18910; proxy_set_header Host $host; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; proxy_set_header X-Forwarded-Proto $scheme; }
-  location /ai-cs/ { proxy_pass http://127.0.0.1:18910; }   # 仅启用智能客服时需要
+  location /ai-cs/ { proxy_pass http://127.0.0.1:18911/; }  # 仅启用智能客服时：反代到客服服务端口，尾斜杠去掉 /ai-cs 前缀
   location / { try_files $uri $uri.html $uri/ =404; }
   access_log /var/log/nginx/acme.access.log;
 }
@@ -128,6 +128,32 @@ server {
 - 后台 `settings.site_url` 填 `https://www.example.com`；`config.adminUrl` 可填 `https://cms.example.com`。
 - 上传的图片在 `siteRoot/cms-uploads/` 下，前台 `/cms-uploads/...` 直接由 nginx 静态服务；构建会自动把 `uploadDir` 里有记录的文件保留/复制回来（删除媒体时会同步删 `siteRoot` 下副本）。
 - 发布后需要清 CDN 缓存时，把命令写进 `publishHook`（如 `curl -s -X POST ...`），后台每次发布成功后自动执行。
+
+## 5.1 智能客服服务（`cs/`，无 AI）
+
+`cs/` 是独立 Node 服务（Express + better-sqlite3，自带管理后台与挂件），**纯本地知识库检索，不调用任何 AI**（`aiEnabled` 默认 `false`，不要改成 `true`）。
+知识库来源：后台「知识库」手工录入 + CMS 发布时自动同步的 FAQ 与已发布文章；未命中的问题会记录在后台待补充。
+
+```bash
+cd cs && npm install --omit=dev
+node server.js        # 读取 cs/data/config.json，首次启动无此文件会写入默认值（需先补密钥，见下）
+```
+
+`cs/data/config.json` 字段：
+
+| 字段 | 必填 | 说明 |
+|---|---|---|
+| `port` / `host` | 否 | 默认 `8795` / `127.0.0.1`；本机联调保持 `127.0.0.1`，Docker/反代环境可改 `0.0.0.0` 或网桥地址 |
+| `adminPassword` | 是 | 客服管理后台密码（首次启动会生成随机密码写入） |
+| `siteName` / `contactEmail` | 是 | 挂件默认标题与兜底话术里的联系邮箱（也可在客服后台「设置」里改） |
+| `cmsApiBase` | 是 | 站点 CMS 地址，如 `http://127.0.0.1:18950` |
+| `cmsJwtSecret` / `cmsInternalSecret` | 是 | 必须与站点 CMS `config.json` 的 `jwtSecret` / `internalSecret` 一致；缺失会拒绝启动 |
+| `cmsDbPath` | 是 | 站点 CMS 的 SQLite 路径（如 `/opt/generic-cms-v2/data/cms.db`），发布时同步文章用 |
+| `aiEnabled` / `aiProxyUrl` / `aiProxyToken` / `aiApiUrl` / `aiApiKey` / `aiApiModel` | 否 | 默认关闭；保留给需要时启用外部模型，纯知识库模式无需填写 |
+
+CMS 侧在站点 `config.json` 填：`csBaseUrl`（如 `http://127.0.0.1:18911`）、`csAdminFile`（`cs/public/index.html` 绝对路径）、`csStatsDb`（`cs/data/cs.db` 绝对路径），重启 CMS。
+前台挂件：`template.json` 写 `"widgets": { "chat_script": "/ai-cs/cs-widget.js", "runtime_script": "/site-runtime.js" }`，构建时自动注入每页 `</body>` 前；`/ai-cs/*` 反代到客服服务端口（去掉 `/ai-cs` 前缀）。
+挂件外观（标题/副标题/品牌首字/主色/位置/欢迎语/快捷问题）在客服后台配置，保存即生效。
 
 ## 6. 备份与恢复
 

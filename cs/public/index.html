@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>if(/[?&]embed=1/.test(location.search))document.documentElement.classList.add('embed');</script>
-<title>界外智能客服 · 管理后台</title>
+<title>智能客服 · 管理后台</title>
 <style>
 
   :root{
@@ -443,7 +443,7 @@ body.embed-mode ::-webkit-scrollbar-thumb:hover{background:#b9bdcc}
 
 <div id="login">
   <div class="login-box">
-    <h1>界外<em style="font-style:normal;color:var(--amber)">智能客服</em></h1>
+    <h1><em style="font-style:normal;color:var(--amber)">智能客服</em></h1>
     <p id="loginTip">全新独立 AI 客服系统 · 请输入账号和密码</p>
     <input id="loginUser" type="text" placeholder="用户名" autocomplete="username" style="margin-bottom:10px">
     <input id="pw" type="password" placeholder="密码" autocomplete="current-password">
@@ -453,7 +453,7 @@ body.embed-mode ::-webkit-scrollbar-thumb:hover{background:#b9bdcc}
 
 <div id="app" style="display:none">
   <aside class="side">
-    <div class="brand">界外<em>客服</em></div>
+    <div class="brand">智能<em>客服</em></div>
     <nav class="nav">
       <a href="#" data-view="dash" class="on">概览</a>
       <a href="#" data-view="chats">会话 <span id="chatBadge" class="badge" style="display:none;cursor:pointer" title="点击定位到待人工会话" onclick="gotoNeedHuman(event)">0</span></a>
@@ -471,7 +471,7 @@ body.embed-mode ::-webkit-scrollbar-thumb:hover{background:#b9bdcc}
     <div class="side-foot" id="modeFoot">独立系统 · 实时在线</div>
   </aside>
   <div class="main">
-    <div class="top"><h2 id="viewTitle">概览</h2><div class="who"><span class="live-dot"></span><span id="who">AI 助手在线</span> <button class="btn sm ghost" id="logout" style="margin-left:10px">退出</button></div></div>
+    <div class="top"><h2 id="viewTitle">概览</h2><div class="who"><span class="live-dot"></span><span id="who">智能客服在线</span> <button class="btn sm ghost" id="logout" style="margin-left:10px">退出</button></div></div>
     <div class="content">
 
       <section class="view on" data-v="dash">
@@ -524,6 +524,11 @@ body.embed-mode ::-webkit-scrollbar-thumb:hover{background:#b9bdcc}
           <div id="kbList"></div>
           <button class="btn sm ghost" id="kbAdd" style="margin-top:10px">+ 添加一条</button>
         </div>
+        <div class="panel" style="margin-top:16px">
+          <div class="row"><h3 style="margin:0">未答上的问题（访客原话）</h3><div class="spacer"></div><button class="btn sm ghost" id="unansRefresh">刷新</button></div>
+          <p class="hint" style="margin:12px 0 16px">访客问了但知识库没匹配上、已转人工的问题，按出现次数排序。点「加入知识库」填写回答后，下次同类问题会自动作答。</p>
+          <div id="unansList"></div>
+        </div>
       </section>
 
       <section class="view" data-v="articles">
@@ -558,8 +563,8 @@ body.embed-mode ::-webkit-scrollbar-thumb:hover{background:#b9bdcc}
           <p class="hint" style="margin:10px 0 18px">客户转人工或留资时，发邮件通知团队及时跟进。</p>
           <div id="mailStatus" class="status-banner"></div>
           <div class="grid2" style="margin-top:18px">
-            <div class="field"><label class="f">收件邮箱（多个用逗号分隔）</label><input class="f" id="mailTo" placeholder="hello@jiewai.cn"></div>
-            <div class="field"><label class="f">发件人名称</label><input class="f" id="mailFrom" placeholder="界外智能客服"></div>
+            <div class="field"><label class="f">收件邮箱（多个用逗号分隔）</label><input class="f" id="mailTo" placeholder="name@example.com"></div>
+            <div class="field"><label class="f">发件人名称</label><input class="f" id="mailFrom" placeholder="智能客服"></div>
           </div>
           <div class="row" style="margin-top:14px"><label style="font-size:15.5px"><input type="checkbox" id="mailEnabled" style="width:auto"> 启用邮件通知</label><div class="spacer"></div><button class="btn" id="mailSave">保存</button></div>
           <p class="hint" id="mailTip" style="margin-top:12px"></p>
@@ -580,9 +585,9 @@ body.embed-mode ::-webkit-scrollbar-thumb:hover{background:#b9bdcc}
           <p class="hint" style="margin:10px 0 18px">官网右下角客服入口。完整的品牌、欢迎语、主题色、快捷问题等配置已整合到「系统设置」，这里保留最常用的联系信息设置。</p>
           <div class="row" style="margin-bottom:16px"><button class="btn sm" onclick="switchView('settings')">打开系统设置（完整配置）→</button></div>
           <div class="grid2">
-            <div class="field"><label class="f">标题</label><input class="f" id="wTitle" placeholder="界外出海 · 智能客服"></div>
-            <div class="field"><label class="f">副标题</label><input class="f" id="wSub" placeholder="AI 助手在线 · 通常几分钟内回复"></div>
-            <div class="field"><label class="f">联系邮箱</label><input class="f" id="wEmail" placeholder="hello@jiewai.cn"></div>
+            <div class="field"><label class="f">标题</label><input class="f" id="wTitle" placeholder="智能客服"></div>
+            <div class="field"><label class="f">副标题</label><input class="f" id="wSub" placeholder="智能客服在线 · 通常几分钟内回复"></div>
+            <div class="field"><label class="f">联系邮箱</label><input class="f" id="wEmail" placeholder="name@example.com"></div>
             <div class="field"><label class="f">品牌简称</label><input class="f" id="wBrand" placeholder="界" maxlength="4"></div>
           </div>
           <button class="btn" id="wSave" style="margin-top:12px">保存设置</button>
@@ -646,8 +651,8 @@ body.embed-mode ::-webkit-scrollbar-thumb:hover{background:#b9bdcc}
               <h3>站点信息</h3>
               <p class="hint" style="margin:10px 0 18px">访客看到的品牌信息，转人工话术会引用联系邮箱。</p>
               <div class="grid2">
-                <div class="field"><label class="f">站点名称</label><input class="f" id="setSiteName" placeholder="界外出海"></div>
-                <div class="field"><label class="f">联系邮箱</label><input class="f" id="setEmail" placeholder="hello@jiewai.cn"></div>
+                <div class="field"><label class="f">站点名称</label><input class="f" id="setSiteName" placeholder="站点名称"></div>
+                <div class="field"><label class="f">联系邮箱</label><input class="f" id="setEmail" placeholder="name@example.com"></div>
               </div>
             </div>
             <div class="panel">
@@ -660,8 +665,8 @@ body.embed-mode ::-webkit-scrollbar-thumb:hover{background:#b9bdcc}
               <h3>挂件外观</h3>
               <p class="hint" style="margin:10px 0 18px">官网客服入口的显示内容，保存后访客刷新页面即可看到。</p>
               <div class="grid2">
-                <div class="field"><label class="f">挂件标题</label><input class="f" id="setWTitle" placeholder="界外出海 · 智能客服"></div>
-                <div class="field"><label class="f">在线状态副标题</label><input class="f" id="setWSub" placeholder="AI 助手在线 · 通常几分钟内回复"></div>
+                <div class="field"><label class="f">挂件标题</label><input class="f" id="setWTitle" placeholder="智能客服"></div>
+                <div class="field"><label class="f">在线状态副标题</label><input class="f" id="setWSub" placeholder="智能客服在线 · 通常几分钟内回复"></div>
                 <div class="field"><label class="f">品牌图标文字</label><input class="f" id="setWBrand" placeholder="界" maxlength="4"></div>
                 <div class="field"><label class="f">挂件位置</label><select class="f" id="setWPosition"><option value="right">右下角</option><option value="left">左下角</option></select></div>
               </div>
@@ -684,7 +689,7 @@ body.embed-mode ::-webkit-scrollbar-thumb:hover{background:#b9bdcc}
               <p class="hint" style="margin:10px 0 18px">此处模拟官网访客看到的客服窗口，修改左侧字段会即时更新。</p>
               <div class="preview-wrap">
                 <div class="preview-panel">
-                  <div class="pv-head"><div class="pv-avatar" id="pvBrand">界</div><div class="pv-head-txt"><b id="pvTitle">界外出海 · 智能客服</b><small><span class="pv-dot"></span><span id="pvSub">AI 助手在线 · 通常几分钟内回复</span></small></div><button class="pv-x">×</button></div>
+                  <div class="pv-head"><div class="pv-avatar" id="pvBrand">S</div><div class="pv-head-txt"><b id="pvTitle">智能客服</b><small><span class="pv-dot"></span><span id="pvSub">智能客服在线 · 通常几分钟内回复</span></small></div><button class="pv-x">×</button></div>
                   <div class="pv-body">
                     <div class="pv-row"><div class="pv-av">AI</div><div class="pv-msg" id="pvWelcome">您好！我是 AI 客服助手，请问想了解哪一块？</div></div>
                   </div>
@@ -969,7 +974,23 @@ $('leadCsv').onclick=function(){var rows=window._leads||[];var csv='产品,市�
 
 /* 知识库 */
 var kbDraft=[];
-function loadKb(){api('/api/admin/kb').then(function(d){kbDraft=d.items.map(function(k){return {id:k.id,question:k.question,answer:k.answer,source:k.source}});renderKb()})}
+function loadKb(){api('/api/admin/kb').then(function(d){kbDraft=d.items.map(function(k){return {id:k.id,question:k.question,answer:k.answer,source:k.source}});renderKb();loadUnanswered()})}
+function loadUnanswered(){
+  api('/api/admin/unanswered').then(function(d){
+    var items=(d&&d.items)||[]; window._unans=items;
+    $('unansList').innerHTML=items.length?('<table><thead><tr><th>访客问题</th><th>次数</th><th>最近</th><th>操作</th></tr></thead><tbody>'+items.map(function(u){
+      return '<tr><td>'+esc(u.text)+'</td><td>'+esc(u.count)+'</td><td>'+esc(String(u.last_at||'').replace('T',' ').slice(0,16))+'</td><td><button class="btn sm" onclick="unansToKb('+u.id+')">加入知识库</button> <button class="btn sm ghost" onclick="unansDismiss('+u.id+')">忽略</button></td></tr>';
+    }).join('')+'</tbody></table>'):'<div class="empty">暂无未答上的问题</div>';
+  }).catch(function(){$('unansList').innerHTML='<div class="empty">加载失败</div>'});
+}
+function unansToKb(id){
+  var u=(window._unans||[]).filter(function(x){return x.id===id})[0]; if(!u) return;
+  var ans=prompt('给「'+u.text+'」写回答（直接显示给访客）：',''); if(!ans) return;
+  var kw=prompt('问题/触发词（多种问法用 / 分隔）：', u.text)||u.text;
+  api('/api/admin/unanswered/'+id+'/to-kb',{method:'POST',body:JSON.stringify({answer:ans,question:kw})}).then(function(r){toast(r&&r.ok?'已加入知识库':'失败');loadUnanswered();loadKb()});
+}
+function unansDismiss(id){api('/api/admin/unanswered/'+id+'/dismiss',{method:'POST',body:'{}'}).then(function(){toast('已忽略');loadUnanswered()})}
+$('unansRefresh').onclick=loadUnanswered;
 function kbSourceLabel(src){var x=String(src||'');if(x==='cms_faq')return ['官网 FAQ','faq'];if(!x||x==='manual')return ['手动','manual'];if(x==='seed'||x.indexOf('seed-')===0)return ['内置','seed'];if(x.indexOf('cms-article:')===0)return ['官网文章','article'];return [x,''];}
 function renderKb(){
   $('kbList').innerHTML=kbDraft.map(function(k,i){
@@ -1045,7 +1066,7 @@ function loadAudit(){
 $('auditFilter').addEventListener('change',loadAudit);
 
 function loadMail(){api('/api/admin/settings').then(function(r){var s=r.settings||{};var mail=s.mail||{};
-  $('mailTo').value=mail.to||'';$('mailFrom').value=mail.from||'界外智能客服';$('mailEnabled').checked=!!mail.enabled;
+  $('mailTo').value=mail.to||'';$('mailFrom').value=mail.from||'智能客服';$('mailEnabled').checked=!!mail.enabled;
   var banner=$('mailStatus');
   if(mail.enabled && mail.to){banner.className='status-banner warn';banner.innerHTML='⚠️ 已启用并填写收件邮箱，但服务器尚未配置 <code>resendApiKey</code>，当前只保存设置、不会真正发送。配置密钥并重启后即可生效。';}
   else if(mail.enabled){banner.className='status-banner warn';banner.innerHTML='⚠️ 已启用但未填写收件邮箱，请填写后保存。';}
@@ -1063,8 +1084,8 @@ $('wSave').onclick=async function(){var w={title:$('wTitle').value,subtitle:$('w
 
 /* 安装代码 */
 function loadInstall(){
-  var base=EMBED?'https://onda.nbshunyikeji.com/ai-cs':(location.origin+API_BASE);
-  $('snippet').textContent='<!-- 界外智能客服 -->\n<scr'+'ipt src="'+base+'/cs-widget.js"></scr'+'ipt>';
+  var base=EMBED?'/ai-cs':(location.origin+API_BASE);
+  $('snippet').textContent='<!-- 智能客服挂件 -->\n<scr'+'ipt src="'+base+'/cs-widget.js" defer></scr'+'ipt>';
 }
 $('copySnippet').onclick=function(){var t=$('snippet').textContent;if(navigator.clipboard)navigator.clipboard.writeText(t);toast('已复制')};
 
@@ -1164,7 +1185,7 @@ function updatePreview(){
   pv.style.setProperty('--pv-color',c);pv.style.setProperty('--pv-soft',soft);
   $('pvBrand').textContent=$('setWBrand').value||'界';
   $('pvTitle').textContent=$('setWTitle').value||'客服中心';
-  $('pvSub').textContent=$('setWSub').value||'AI 助手在线';
+  $('pvSub').textContent=$('setWSub').value||'智能客服在线';
   $('pvWelcome').textContent=$('setWWelcome').value||'您好！我是 AI 客服助手，请问想了解哪一块？';
   $('pvSend').style.background=c;
   var quick=($('setWQuick').value||'').split('\n').map(function(s){return s.trim()}).filter(Boolean).slice(0,4);

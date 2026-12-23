@@ -1,6 +1,7 @@
-/* 界外智能客服 · 官网挂件（独立版，零依赖，不依赖 Chatwoot）
- * 用法：在官网页面底部加一行
- *   <script src="/cs-widget.js"></script>
+/* 智能客服 · 官网挂件（独立版，零依赖）
+ * 用法：在官网页面 </body> 前加一行（按站点反代路径，如 /ai-cs/cs-widget.js）
+ *   <script src="/ai-cs/cs-widget.js" defer></script>
+ * 挂件标题/欢迎语/快捷问题/主色/位置由客服后台配置，通过 /api/config 读取覆盖。
  */
 (function () {
   'use strict';
@@ -18,18 +19,94 @@
     }
   }
 
-  var convId = localStorage.getItem('jw_ai_conv') || '';
+
+  var LANGS = ['zh','en','fr','ru','es'];
+  var I18N = {
+    zh: {
+      title:'智能客服', subtitle:'智能客服在线 · 通常几分钟内回复',
+      welcome:'您好！我是智能客服，可以解答本站产品与服务相关的问题。请问有什么可以帮您？',
+      quicks:['你们提供什么服务？','怎么联系你们？','转人工'],
+      placeholder:'输入您的问题…', send:'发送', attach:'📎 附件', attachTip:'发送图片或文件（最大 5MB）',
+      typing:'正在输入…', bubbleTitle:'在线客服', emojiTitle:'插入表情', closeTitle:'关闭',
+      userAv:'客', agentAv:'人',
+      networkError:'网络异常，请稍后再试',
+      fileTooBig:'文件不能超过 5MB', uploadFailed:'上传失败，请重试'
+    },
+    en: {
+      title:'Smart Assistant', subtitle:'Online · usually replies in minutes',
+      welcome:"Hi! I'm the site assistant. I can answer questions about our products and services. What would you like to know?",
+      quicks:['What services do you offer?','How can I contact you?','Talk to a person'],
+      placeholder:'Type your question…', send:'Send', attach:'📎 File', attachTip:'Send an image or file (max 5MB)',
+      typing:'Typing…', bubbleTitle:'Online support', emojiTitle:'Insert emoji', closeTitle:'Close',
+      userAv:'You', agentAv:'A',
+      networkError:'Network error. Please try again later.',
+      fileTooBig:'File must be 5MB or smaller', uploadFailed:'Upload failed. Please try again.'
+    },
+    fr: {
+      title:'Assistant intelligent', subtitle:'En ligne · réponse en quelques minutes',
+      welcome:"Bonjour ! Je suis l'assistant du site. Je peux répondre à vos questions sur nos produits et services. Que souhaitez-vous savoir ?",
+      quicks:['Quels services proposez-vous ?','Comment vous contacter ?','Parler à un conseiller'],
+      placeholder:'Posez votre question…', send:'Envoyer', attach:'📎 Fichier', attachTip:'Envoyer une image ou un fichier (max 5 Mo)',
+      typing:'Saisie en cours…', bubbleTitle:'Assistance en ligne', emojiTitle:'Insérer un emoji', closeTitle:'Fermer',
+      userAv:'Vous', agentAv:'A',
+      networkError:'Erreur réseau. Veuillez réessayer plus tard.',
+      fileTooBig:'Le fichier ne doit pas dépasser 5 Mo', uploadFailed:"Échec de l'envoi. Veuillez réessayer."
+    },
+    ru: {
+      title:'Умный помощник', subtitle:'Помощник онлайн · обычно отвечает за несколько минут',
+      welcome:'Здравствуйте! Я помощник сайта. Отвечу на вопросы о наших продуктах и услугах. Что вас интересует?',
+      quicks:['Какие услуги вы предоставляете?','Как с вами связаться?','Связаться с сотрудником'],
+      placeholder:'Введите вопрос…', send:'Отправить', attach:'📎 Файл', attachTip:'Отправить изображение или файл (до 5 МБ)',
+      typing:'Печатает…', bubbleTitle:'Онлайн-поддержка', emojiTitle:'Вставить эмодзи', closeTitle:'Закрыть',
+      userAv:'Вы', agentAv:'A',
+      networkError:'Ошибка сети. Попробуйте позже.',
+      fileTooBig:'Размер файла не должен превышать 5 МБ', uploadFailed:'Ошибка загрузки. Попробуйте ещё раз.'
+    },
+    es: {
+      title:'Asistente inteligente', subtitle:'Asistente en línea · suele responder en minutos',
+      welcome:'¡Hola! Soy el asistente del sitio. Puedo ayudarte con preguntas sobre nuestros productos y servicios. ¿Qué te gustaría saber?',
+      quicks:['¿Qué servicios ofrecen?','¿Cómo puedo contactarlos?','Hablar con una persona'],
+      placeholder:'Escribe tu pregunta…', send:'Enviar', attach:'📎 Archivo', attachTip:'Enviar una imagen o archivo (máx. 5 MB)',
+      typing:'Escribiendo…', bubbleTitle:'Atención en línea', emojiTitle:'Insertar emoji', closeTitle:'Cerrar',
+      userAv:'Tú', agentAv:'A',
+      networkError:'Error de red. Inténtalo de nuevo más tarde.',
+      fileTooBig:'El archivo no puede superar los 5 MB', uploadFailed:'Error al subir. Inténtalo de nuevo.'
+    }
+  };
+  function detectSiteLang(){
+    try {
+      var forced = window.JW_AI_CS_CONFIG && window.JW_AI_CS_CONFIG.lang;
+      if (forced && I18N[String(forced).toLowerCase()]) return String(forced).toLowerCase();
+    } catch(e) {}
+    var m = (location.pathname || '/').match(/^\/(zh|fr|ru|es)(?:\/|$)/i);
+    if (m) return m[1].toLowerCase();
+    var hl = String((document.documentElement && document.documentElement.lang) || '').toLowerCase();
+    if (/^zh/.test(hl)) return 'zh';
+    if (/^fr/.test(hl)) return 'fr';
+    if (/^ru/.test(hl)) return 'ru';
+    if (/^es/.test(hl)) return 'es';
+    return 'en';
+  }
+  var LANG = detectSiteLang();
+  var T = I18N[LANG] || I18N.en;
+  var CONV_KEY = 'jw_ai_conv_' + LANG;
+  var CONV_TOKEN_KEY = 'jw_ai_conv_token_' + LANG;
+  var convId = localStorage.getItem(CONV_KEY) || '';
+  var convToken = localStorage.getItem(CONV_TOKEN_KEY) || '';
   var lastMsgId = 0;  // 已显示的最大消息id，用于轮询去重
   var bubble, panel, log, input, sendBtn, typing, pollTimer;
-  var CFG = { title:'界外出海 · 智能客服', subtitle:'AI 助手在线 · 通常几分钟内回复', brand:'界', color:'#153e5c', position:'right', welcome:'', quick:[] };
-  var WELCOME_DEFAULT = '您好！我是界外出海的 AI 客服助手，可以解答关务报关、海外市场、跨境电商、数字化与 AI 等出海相关问题。请问想了解哪一块？';
+  var CFG = { title:T.title, subtitle:T.subtitle, brand:'S', color:'#153e5c', position:'right', welcome:'', quick:[] };
+  var WELCOME_DEFAULT = T.welcome;
 
   // 拉取后台配置并应用
   function loadConfig(cb){
-    fetch(API + '/api/config', { cache: 'no-store' })
+    fetch(API + '/api/config?lang=' + encodeURIComponent(LANG), { cache: 'no-store' })
       .then(function(r){ return r.json(); })
       .then(function(d){
-        if(d && d.widget){ for(var k in CFG){ if(d.widget[k]) CFG[k]=d.widget[k]; } }
+        if(d && d.widget){ for(var k in CFG){ if(d.widget[k] !== undefined && d.widget[k] !== null && d.widget[k] !== '') CFG[k]=d.widget[k]; } }
+        if(LANG !== 'zh'){ CFG.title=T.title; CFG.subtitle=T.subtitle; CFG.welcome=T.welcome; CFG.quick=T.quicks; }
+        if(!CFG.welcome) CFG.welcome=T.welcome;
+        if(!CFG.quick || !CFG.quick.length) CFG.quick=T.quicks;
         cb();
       })
       .catch(function(){ cb(); });
@@ -111,9 +188,9 @@
     if(!a||!a.url)return '';
     var u=API+a.url;
     if(/^image\//.test(a.mime||'')||/\.(png|jpe?g|gif|webp)$/i.test(a.filename||'')){
-      return '<div class="jw-ai-att"><img src="'+u+'" alt="'+a.filename+'" onclick="window.open(this.src)"></div>';
+      return '<div class="jw-ai-att"><img src="'+escHtml(u)+'" alt="'+escHtml(a.filename||'')+'" onclick="window.open(this.src)"></div>';
     }
-    return '<div class="jw-ai-att"><a href="'+u+'" target="_blank">📎 '+a.filename+'</a></div>';
+    return '<div class="jw-ai-att"><a href="'+escHtml(u)+'" target="_blank" rel="noopener">📎 '+escHtml(a.filename||'')+'</a></div>';
   }
   var shownIds = {};  // 已显示消息id，彻底去重（poll与send响应竞态）
   function addMsg(role, text, att, mid) {
@@ -124,7 +201,7 @@
     if (mid) row.dataset.mid = mid;
     var av = document.createElement('div');
     av.className = 'jw-ai-av';
-    av.textContent = role === 'user' ? '客' : (role === 'agent' ? '人' : 'AI');
+    av.textContent = role === 'user' ? T.userAv : (role === 'agent' ? T.agentAv : 'AI');
     var m = document.createElement('div');
     m.className = 'jw-ai-msg';
     if (text && text !== '[图片]' && text !== '[附件]' && text !== '[图片/附件]') m.textContent = text;
@@ -146,7 +223,7 @@
   // 轮询：拉取人工客服回复等新消息（只在会话建立后）
   function poll() {
     if (!convId) return;
-    fetch(API + '/api/messages?conversationId=' + encodeURIComponent(convId) + '&after=' + lastMsgId, { cache: 'no-store' })
+    fetch(API + '/api/messages?conversationId=' + encodeURIComponent(convId) + '&visitorToken=' + encodeURIComponent(convToken) + '&after=' + lastMsgId, { cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         (d.items || []).forEach(function (m) {
@@ -168,15 +245,16 @@
     fetch(API + '/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ conversationId: convId, message: text, attachment: attachment || null, page: location.href, lang: 'zh' })
+      body: JSON.stringify({ conversationId: convId, visitorToken: convToken, message: text, attachment: attachment || null, page: location.href, lang: LANG })
     }).then(function (r) { return r.json(); }).then(function (d) {
       typing.style.display = 'none';
-      if (d.conversationId) { convId = d.conversationId; localStorage.setItem('jw_ai_conv', convId); }
+      if (d.conversationId) { convId = d.conversationId; localStorage.setItem(CONV_KEY, convId); }
+      if (d.visitorToken) { convToken = d.visitorToken; localStorage.setItem(CONV_TOKEN_KEY, convToken); }
       if (d.reply) addMsg(d.status === 'human_active' ? 'agent' : 'bot', d.reply, null, d.lastMsgId);
       if (d.lastMsgId) lastMsgId = d.lastMsgId;
     }).catch(function () {
       typing.style.display = 'none';
-      addMsg('bot', '网络异常，请稍后再试，或留下邮箱 hello@jiewai.cn');
+      addMsg('bot', T.networkError);
     });
   }
 
@@ -184,7 +262,7 @@
   function sendAttachment(fileInput) {
     var file = fileInput.files && fileInput.files[0];
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) { alert('文件不能超过 5MB'); fileInput.value = ''; return; }
+    if (file.size > 5 * 1024 * 1024) { alert(T.fileTooBig); fileInput.value = ''; return; }
     var reader = new FileReader();
     reader.onload = function () {
       fetch(API + '/api/upload', {
@@ -193,7 +271,7 @@
       }).then(function (r) { return r.json(); }).then(function (u) {
         if (u.error) { alert(u.error); return; }
         send('', u);
-      }).catch(function () { alert('上传失败，请重试'); });
+      }).catch(function () { alert(T.uploadFailed); });
     };
     reader.readAsDataURL(file);
     fileInput.value = '';
@@ -202,7 +280,7 @@
   // 页面加载时初始化 lastMsgId：拉一次历史但不显示，只记录最大id
   // 这样刷新后不会把历史消息重复显示，只接收之后的新消息
   if (convId) {
-    fetch(API + '/api/messages?conversationId=' + encodeURIComponent(convId) + '&after=0', { cache: 'no-store' })
+    fetch(API + '/api/messages?conversationId=' + encodeURIComponent(convId) + '&visitorToken=' + encodeURIComponent(convToken) + '&after=0', { cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         var items = d.items || [];
@@ -215,7 +293,7 @@
     css();
     bubble = document.createElement('button');
     bubble.className = 'jw-ai-bubble';
-    bubble.title = '在线客服';
+    bubble.title = T.bubbleTitle;
     bubble.innerHTML = '<svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">'
       + '<path d="M14 3.5C7.65 3.5 2.5 8.05 2.5 13.75c0 2.4 1.05 4.56 2.72 6.12-.12 1.9-.95 3.5-2.22 4.63 2.5.15 4.85-.72 6.55-2.2 1.38.62 2.9.95 4.45.95 6.35 0 11.5-4.55 11.5-10.25S20.35 3.5 14 3.5z" fill="currentColor" opacity=".95"/>'
       + '<circle cx="9" cy="13.75" r="1.7" fill="var(--jw-color,#12344a)"/>'
@@ -227,12 +305,12 @@
     panel = document.createElement('div');
     panel.className = 'jw-ai-panel';
     panel.innerHTML =
-      '<div class="jw-ai-head"><div class="jw-ai-avatar">'+escHtml(CFG.brand)+'</div><div class="jw-ai-head-txt">'+escHtml(CFG.title)+'<small><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#7ee0b0;margin-right:5px"></span>'+escHtml(CFG.subtitle)+'</small></div><button class="jw-ai-close">×</button></div>' +
+      '<div class="jw-ai-head"><div class="jw-ai-avatar">'+escHtml(CFG.brand)+'</div><div class="jw-ai-head-txt">'+escHtml(CFG.title)+'<small><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#7ee0b0;margin-right:5px"></span>'+escHtml(CFG.subtitle)+'</small></div><button class="jw-ai-close" title="'+escHtml(T.closeTitle)+'">×</button></div>' +
       '<div class="jw-ai-log"></div>' +
-      '<div class="jw-ai-typing">正在输入…</div>' +
+      '<div class="jw-ai-typing">'+escHtml(T.typing)+'</div>' +
       '<div class="jw-ai-quick"></div>' +
       '<div class="jw-ai-emoji"></div>' +
-      '<div class="jw-ai-foot"><label class="att-btn" data-tip="发送图片或文件（最大 5MB）">📎 附件<input type="file" accept="image/*,.pdf,.doc,.docx,.txt" onchange="window.__JW_AI_CS_SENDATT(this)"></label><button type="button" class="emoji-btn" title="插入表情">😊</button><input placeholder="输入您的问题…"/><button>发送</button></div>';
+      '<div class="jw-ai-foot"><label class="att-btn" data-tip="'+escHtml(T.attachTip)+'">'+escHtml(T.attach)+'<input type="file" accept="image/*,.pdf,.doc,.docx,.txt" onchange="window.__JW_AI_CS_SENDATT(this)"></label><button type="button" class="emoji-btn" title="'+escHtml(T.emojiTitle)+'">😊</button><input placeholder="'+escHtml(T.placeholder)+'"/><button>'+escHtml(T.send)+'</button></div>';
     document.body.appendChild(panel);
 
     log = panel.querySelector('.jw-ai-log');
@@ -276,7 +354,7 @@
     sendBtn.onclick = function () { send(input.value); };
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); send(input.value); } });
     var quickBox = panel.querySelector('.jw-ai-quick');
-    var quicks = (CFG.quick && CFG.quick.length) ? CFG.quick : ['你们做什么业务？','报关需要什么资料？','报价怎么算？','转人工'];
+    var quicks = (CFG.quick && CFG.quick.length) ? CFG.quick : T.quicks;
     quickBox.innerHTML = quicks.map(function(q){ return '<button data-q="'+escHtml(q)+'">'+escHtml(q.length>12?q.slice(0,12)+'…':q)+'</button>'; }).join('');
     quickBox.querySelectorAll('button').forEach(function (b) {
       b.onclick = function () { send(b.getAttribute('data-q')); };

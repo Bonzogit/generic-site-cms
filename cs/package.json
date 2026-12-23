@@ -1,7 +1,7 @@
 {
-  "name": "jiwai-ai-cs",
+  "name": "generic-site-cs",
   "version": "1.0.0",
-  "description": "界外智能客服 - 全新独立系统",
+  "description": "通用智能客服（无 AI，本地知识库检索；独立 Node 服务）",
   "main": "server.js",
   "dependencies": {
     "express": "^4.22.3",

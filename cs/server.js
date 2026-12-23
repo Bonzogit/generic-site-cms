@@ -1,6 +1,7 @@
-/* 界外智能客服 · 服务端
- * 完全独立系统：不依赖 Chatwoot / jiewai-cs，自己的数据库、自己的 API、自己的后台。
- * 只共用 Cloudflare AI 网关端点（当作普通云端服务）。
+/* 智能客服 · 服务端（无 AI 版）
+ * 独立 Node 服务：自带数据库、API 与管理后台；回复走本地知识库检索，不调用任何 AI 接口。
+ * 知识库来源：后台手工录入 / CMS 发布时同步的 FAQ 与文章。
+ * 配置读取 data/config.json；默认仅监听本机 127.0.0.1，部署到反向代理后用 host 字段指定绑定地址。
  */
 'use strict';
 const express = require('express');
@@ -17,11 +18,20 @@ const DB_PATH = path.join(ROOT, 'data/cs.db');
 // 配置：独立文件，与旧系统无关
 const DEFAULT_CFG = {
   port: 8795,
-  adminPassword: 'ChangeMe-CS-Admin',
-  aiProxyUrl: 'https://jiewai-ai-proxy.zjy596437387.workers.dev',
+  host: '127.0.0.1',   // 本地默认只监听本机；Docker/反代部署时可改为 0.0.0.0 或网桥地址
+  adminPassword: '',   // 首次启动自动生成随机密码并写入本文件
+  aiEnabled: false,    // 纯本地知识库智能客服：默认且推荐保持 false，不调用任何 AI 接口
+  aiProxyUrl: '',
   aiProxyToken: '',
-  siteName: '界外出海 · 智能客服',
-  contactEmail: 'hello@jiewai.cn'
+  aiApiUrl: '',
+  aiApiKey: '',
+  aiApiModel: '',
+  siteName: '智能客服',
+  contactEmail: '',
+  cmsApiBase: '',      // CMS 后台地址（如 http://127.0.0.1:18950），用于发布同步与转询盘
+  cmsJwtSecret: '',    // 与站点 CMS 的 jwtSecret 保持一致
+  cmsInternalSecret: '',
+  cmsDbPath: ''        // 站点 CMS 的 SQLite 路径（如 /opt/generic-cms-v2/data/cms.db），文章同步用
 };
 let CFG = { ...DEFAULT_CFG };
 if (fs.existsSync(CFG_PATH)) {
@@ -29,9 +39,135 @@ if (fs.existsSync(CFG_PATH)) {
 } else {
   fs.writeFileSync(CFG_PATH, JSON.stringify(CFG, null, 2));
 }
-AI.configureAI(CFG.aiProxyUrl, CFG.aiProxyToken);
-const CMS_JWT_SECRET = CFG.cmsJwtSecret || 'generic-cms-secret-2026';
-const CMS_INTERNAL_SECRET = CFG.cmsInternalSecret || 'generic-cms-internal-2026';
+AI.configureAI(CFG.aiProxyUrl, CFG.aiProxyToken, CFG.aiEnabled);
+AI.configureOpenAI(CFG.aiApiUrl, CFG.aiApiKey, CFG.aiApiModel);
+try { AI.configureAliases(JSON.parse(fs.readFileSync(path.join(ROOT, 'kb-aliases.json'), 'utf8'))); }
+catch (e) { console.log('[kb-aliases] 未加载:', e.message); }
+
+// ===== 多语言：五语挂件配置 + 知识库译文（zh/en/fr/ru/es）=====
+const KB_I18N_PATH = path.join(ROOT, 'kb-i18n.json');
+let KB_I18N = {};
+function loadKbI18n() { try { KB_I18N = JSON.parse(fs.readFileSync(KB_I18N_PATH, 'utf8')) || {}; } catch (e) { KB_I18N = {}; } }
+function saveKbI18n() {
+  try { const tmp = KB_I18N_PATH + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(KB_I18N, null, 1), 'utf8'); fs.renameSync(tmp, KB_I18N_PATH); } catch (e) { console.warn('[kb-i18n] save failed:', e.message); }
+}
+loadKbI18n();
+
+const WIDGET_I18N = {
+  en: { title: 'Smart Assistant', subtitle: 'Online · usually replies in minutes',
+        quick: ['What services do you offer?', 'How can I contact you?', 'Talk to a person'] },
+  fr: { title: 'Assistant intelligent', subtitle: 'En ligne · réponse en quelques minutes',
+        quick: ['Quels services proposez-vous ?', 'Comment vous contacter ?', 'Parler à un conseiller'] },
+  ru: { title: 'Умный помощник', subtitle: 'Онлайн · обычно отвечает за несколько минут',
+        quick: ['Какие услуги вы предоставляете?', 'Как с вами связаться?', 'Связаться с сотрудником'] },
+  es: { title: 'Asistente inteligente', subtitle: 'En línea · suele responder en minutos',
+        quick: ['¿Qué servicios ofrecen?', '¿Cómo puedo contactarlos?', 'Hablar con una persona'] }
+};
+
+const SRV_T = {
+  handoff: {
+    zh: e => '好的，正在为您转接人工客服，请稍候。您也可以留下邮箱 ' + e + '，我们会尽快联系您。',
+    en: e => 'Sure — transferring you to a human colleague now. You can also leave your email or write to ' + e + ', and we will get back to you shortly.',
+    fr: e => 'Bien sûr, je vous mets en relation avec un conseiller. Vous pouvez aussi laisser votre e-mail ou écrire à ' + e + ' : nous reviendrons vers vous rapidement.',
+    ru: e => 'Хорошо, сейчас переведу вас на сотрудника. Вы также можете оставить свой e-mail или написать на ' + e + ', и мы скоро свяжемся с вами.',
+    es: e => 'Claro, te paso ahora con una persona de nuestro equipo. También puedes dejar tu correo o escribir a ' + e + ' y te responderemos en breve.'
+  },
+  attach: {
+    zh: '收到您的图片/附件了，正在为您转接人工客服查看，请稍候。',
+    en: 'Got your image/file. I am transferring it to a human colleague to review — please hold on.',
+    fr: 'J\'ai bien reçu votre image/fichier. Je le transmets à un conseiller pour vérification — patientez un instant.',
+    ru: 'Получил ваше изображение/файл. Передаю сотруднику для просмотра — пожалуйста, подождите.',
+    es: 'He recibido tu imagen/archivo. Lo estoy pasando a una persona de nuestro equipo para revisarlo; espera un momento.'
+  },
+  closed: {
+    zh: '会话已结束。如需进一步帮助，随时可以再次联系我们。',
+    en: 'This conversation has ended. If you need further help, feel free to contact us again anytime.',
+    fr: 'La conversation est terminée. Si vous avez besoin d\'aide supplémentaire, n\'hésitez pas à nous recontacter.',
+    ru: 'Диалог завершён. Если понадобится помощь, вы можете снова связаться с нами в любое время.',
+    es: 'La conversación ha finalizado. Si necesitas más ayuda, puedes volver a contactarnos cuando quieras.'
+  },
+  empty: { zh: '消息不能为空', en: 'Message cannot be empty', fr: 'Le message ne peut pas être vide', ru: 'Сообщение не может быть пустым', es: 'El mensaje no puede estar vacío' },
+  error: { zh: '服务暂时不可用，请稍后再试或转人工', en: 'Service temporarily unavailable. Please try again later or ask for a human colleague.', fr: 'Service temporairement indisponible. Réessayez plus tard ou demandez un conseiller.', ru: 'Сервис временно недоступен. Попробуйте позже или попросите соединить с сотрудником.', es: 'Servicio temporalmente no disponible. Inténtalo más tarde o pide hablar con una persona.' }
+};
+function srvText(kind, lang, arg) {
+  const m = SRV_T[kind] || {};
+  const f = m[lang] || m.zh || (() => '');
+  return typeof f === 'function' ? f(arg) : f;
+}
+
+// 多语言知识库：自动补译（新 FAQ/文章/手工条目 → 调站点同款免费翻译端点，写入 kb-i18n.json 缓存）
+function protectBrand(s) { return String(s || ''); }
+function kbHash(q, a) { return crypto.createHash('sha1').update(String(q || '') + '\n' + String(a || '')).digest('hex').slice(0, 12); }
+function kbKeyOf(row) {
+  const src = String(row.source || '');
+  if (src.indexOf('cms-article:') === 0) return { bucket: 'articles', key: String(row.id || '').replace(/^article-/, '') || row.question };
+  if (src === 'cms_faq') return { bucket: 'faqs', key: String(row.question || '').trim() };
+  return { bucket: 'ids', key: row.id };
+}
+function trForRow(row, lang) {
+  const k = kbKeyOf(row);
+  const b = KB_I18N[k.bucket] || {};
+  const ent = b[k.key];
+  return ent && ent[lang] ? ent[lang] : null;
+}
+async function googleTranslate(text, lang) {
+  const url = 'https://clients5.google.com/translate_a/single?client=dict-chrome-ex&sl=zh-CN&tl=' + encodeURIComponent(lang) + '&dt=t&q=' + encodeURIComponent(text);
+  const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36' }, signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  const segs = Array.isArray(j && j[0]) ? j[0] : [];
+  let out = '';
+  for (const x of segs) if (Array.isArray(x) && typeof x[0] === 'string') out += x[0];
+  out = out.trim();
+  if (!out) throw new Error('empty translation');
+  return out;
+}
+const TR_LANGS = ['en', 'fr', 'ru', 'es'];
+const trPending = new Set();
+const trFailed = new Map();
+let trChain = Promise.resolve();
+function scheduleKbTranslations() {
+  let rows = [];
+  try { rows = db.prepare('SELECT id,question,answer,source FROM kb WHERE enabled=1').all(); } catch (e) { return; }
+  for (const row of rows) {
+    if (!row.answer || !row.question) continue;
+    const k = kbKeyOf(row);
+    const h = kbHash(row.question, row.answer);
+    for (const lang of TR_LANGS) {
+      const bucket = KB_I18N[k.bucket] || (KB_I18N[k.bucket] = {});
+      const rec = bucket[k.key] || (bucket[k.key] = {});
+      const ent = rec[lang];
+      if (ent && ent.a && (!ent.h || ent.h === h)) continue;
+      const pk = k.bucket + '|' + k.key + '|' + lang;
+      if (trPending.has(pk)) continue;
+      const failAt = trFailed.get(pk) || 0;
+      if (Date.now() - failAt < 30 * 60 * 1000) continue;
+      trPending.add(pk);
+      trChain = trChain.then(async () => {
+        try {
+          const qTr = await googleTranslate(protectBrand(row.question), lang);
+          let aSrc = protectBrand(row.answer);
+          if (aSrc.length > 1200) aSrc = aSrc.slice(0, 1200);
+          const aTr = await googleTranslate(aSrc, lang);
+          if (aTr) {
+            if (!KB_I18N[k.bucket]) KB_I18N[k.bucket] = {};
+            if (!KB_I18N[k.bucket][k.key]) KB_I18N[k.bucket][k.key] = {};
+            KB_I18N[k.bucket][k.key][lang] = { q: qTr || row.question, a: aTr, h };
+            saveKbI18n();
+            console.log('[kb-i18n] translated', lang, k.key.slice(0, 40));
+          }
+          trFailed.delete(pk);
+        } catch (e) {
+          trFailed.set(pk, Date.now());
+          console.warn('[kb-i18n] translate failed', lang, k.key.slice(0, 30), e.message);
+        } finally { trPending.delete(pk); }
+      }).catch(() => {});
+    }
+  }
+}
+const CMS_JWT_SECRET = CFG.cmsJwtSecret || '';
+const CMS_INTERNAL_SECRET = CFG.cmsInternalSecret || '';
+if (!CMS_JWT_SECRET || !CMS_INTERNAL_SECRET) { console.error('[fatal] cmsJwtSecret / cmsInternalSecret 未配置，拒绝启动'); process.exit(1); }
 const CMS_API_BASE = CFG.cmsApiBase || 'http://127.0.0.1:18900';
 
 // 数据库
@@ -131,6 +267,9 @@ try { db.prepare('SELECT tags FROM conversations LIMIT 1').get(); }
 catch (e) { db.exec("ALTER TABLE conversations ADD COLUMN tags TEXT DEFAULT ''"); }
 try { db.prepare('SELECT priority FROM conversations LIMIT 1').get(); }
 catch (e) { db.exec("ALTER TABLE conversations ADD COLUMN priority TEXT DEFAULT 'normal'"); }
+// 访客会话令牌：只有持有 token 的浏览器才能读取/续用对应会话
+try { db.prepare('SELECT visitor_token FROM conversations LIMIT 1').get(); }
+catch (e) { db.exec("ALTER TABLE conversations ADD COLUMN visitor_token TEXT DEFAULT ''"); }
 
 // 会话超时自动关闭配置（分钟），0=不启用
 function getIdleConfig() {
@@ -143,9 +282,25 @@ function getIdleConfig() {
 }
 // 关闭会话（带原因）
 function closeConversation(id, reason) {
+  const c = getConv(id);
+  const lang = (c && c.lang) || 'zh';
   db.prepare("UPDATE conversations SET status='closed', close_reason=?, updated_at=? WHERE id=?").run(reason || '', nowISO(), id);
-  try { db.prepare("INSERT INTO messages (conv_id,role,content,model) VALUES (?,?,?,?)").run(id, 'bot', '会话已结束（' + (reason || '超时自动关闭') + '）。如需继续咨询，请重新发送消息。', 'system'); } catch (e) {}
+  const msg = lang === 'zh' ? ('会话已结束（' + (reason || '超时自动关闭') + '）。如需继续咨询，请重新发送消息。') : srvText('closed', lang);
+  try { db.prepare("INSERT INTO messages (conv_id,role,content,model) VALUES (?,?,?,?)").run(id, 'bot', msg, 'system'); } catch (e) {}
 }
+// 未答上的问题（本地知识库没命中、已转人工的访客原话，供后台补齐知识库）
+db.exec('CREATE TABLE IF NOT EXISTS unanswered (id INTEGER PRIMARY KEY AUTOINCREMENT, norm TEXT UNIQUE, text TEXT, lang TEXT, count INTEGER DEFAULT 1, first_at TEXT, last_at TEXT)');
+function logUnanswered(text, lang) {
+  try {
+    const norm = String(text || '').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '').slice(0, 90);
+    if (!norm) return;
+    const t = String(text || '').trim().slice(0, 200);
+    db.prepare('INSERT INTO unanswered (norm,text,lang,count,first_at,last_at) VALUES (?,?,?,1,?,?) ON CONFLICT(norm) DO UPDATE SET count=count+1, last_at=excluded.last_at, text=excluded.text')
+      .run(norm, t, lang || 'zh', nowISO(), nowISO());
+  } catch (e) {}
+}
+const pendingClarify = new Map();
+
 // 定时扫描：超时会话自动关闭
 function sweepIdleConversations() {
   const cfg = getIdleConfig();
@@ -180,62 +335,140 @@ function verifyPassword(pw, stored) {
   } catch (e) { return false; }
 }
 // 默认管理员账号（首次初始化）
-if (db.prepare('SELECT COUNT(*) n FROM users').get().n === 0) {
+if (CFG.adminPassword && db.prepare('SELECT COUNT(*) n FROM users').get().n === 0) {
   db.prepare('INSERT INTO users (id,username,pass_hash,name,role,status) VALUES (?,?,?,?,?,?)')
     .run(uid('u'), 'admin', hashPassword(CFG.adminPassword), '系统管理员', 'admin', 'active');
 }
 
-// 种子 KB：从 jiewai-cs 复制的 21 条（作为初始内容，之后统一由文章同步维护）
-const SEED_KB = [
-  ['about', '界外出海是谁/你们是谁/公司介绍', '界外出海（界外出海技术有限公司）立足广西南宁，面向西南企业，依托广西陆海新通道优势，以跨境贸易服务和一体化关务为切入点。我们不只关注货物如何出海，更关注企业如何建立通往全球市场的能力。'],
-  ['positioning', '你们做什么/主营业务/服务定位', '定位：从一票报关，做到整条出海路。以关务与贸易为起点，围绕企业经营目标把需要的能力一段段接上。四件事连起来做：关务与贸易、海外市场、跨境电商与数字化、专业配套。'],
-  ['team', '团队经验/服务过多少企业/实力', '团队能力：外贸业务经验与技术交付能力同行，构建「外贸一体化 + AI 产业应用」双轮驱动。8+ 年外贸关务与跨境行业经验，12+ 年开发交付经验，累计服务 1,000+ 企业，合作专业机构 100+。'],
-  ['customs', '关务/报关/单证/通关/物流/出口流程', '关务、贸易与物流：以报关代理及相关贸易服务为切入点。报关与单证：报关代理、贸易单证支持与专业资源对接；流程与订单协同：梳理业务流程、协调出口步骤与订单节点；物流与仓储：按货物属性与目的地匹配运输方式，对接仓储资源。'],
-  ['modes', '0110/9610/9710/9810/通关模式', '四种通关模式：0110 一般贸易；9610 跨境电商直购进出口；9710 跨境电商 B2B 直接出口；9810 跨境电商出口海外仓。'],
-  ['market', '海外市场/客户开发/获客/买家/市场研究', '海外市场开发：从市场信息走向客户机会。五步推进：1 了解产品；2 明确市场；3 筛选客户；4 建立联系；5 持续跟进。'],
-  ['platforms', 'tiktok/facebook/instagram/youtube/社媒/平台分工', '四平台分工：社媒引流曝光，B2B 平台、独立站与展会承接信任及成交。TikTok 短视频展示产品场景；Facebook 图文直播建信任；Instagram 产品视觉；YouTube 长视频与 Shorts。'],
-  ['ecommerce', '跨境电商/独立站/亚马逊/平台入驻/数字化', '跨境电商与数字化：让企业拥有更多出海入口。不同产品、业务基础和发展阶段适合不同路径，工具应服务于真实业务。'],
-  ['support', '合规/结算/知识产权/法律/认证/财税/专业配套', '专业配套与资源协同：以服务需求对接为基础。出口合规与专业咨询、跨境结算相关服务、知识产权与法律服务，对接可信赖的专业服务资源。'],
-  ['ai', 'ai/人工智能/智能体/自动化/数字化工具', 'AI 在实际业务里做什么：让 AI 成为业务的效率工具，处理信息、研究市场、组织内容、管理流程；真正需要判断的部分仍由业务人员核验。'],
-  ['pricing', '报价/价格/多少钱/费用/收费/预算', '报价要看服务范围和阶段，我们不在客服里直接报价。说下您的产品和目标市场，我们会先判断该从哪一步开始，再谈合作。四块服务也可以拆开用。'],
-  ['start', '第一次出口/从哪开始/刚起步/出口准备', '第一次做出口，先做三件事：1 理清产品、目标市场与现有资料；2 明确出口流程、关务与单证需要准备什么；3 我们列成清单，按先后顺序推进。'],
-  ['process', '怎么合作/合作流程/推进节奏/周期/复盘', '合作推进按五步走：理解、研究、计划、执行、复盘。出口流程与资料类工作通常在几周内看到结果；市场开发和平台运营需要按季度看数据。'],
-  ['faq1', '出口准备/需要的资料/产品参数/认证', '第一次做出口，先把产品、目标市场和现有资料理一遍：产品参数与认证、目标国家、已有客户或渠道。我们会列成一份清单，按先后顺序推进。'],
-  ['faq2', '只做一项/单独做/拆开/可以只做一项吗', '可以。四块服务本来就是可以拆开用的，先解决最卡的那一段，后面需要再接下一段。报关、物流、市场开发可以只做一项。'],
-  ['faq3', '独立站和b2b平台/先做哪个/平台选择', '独立站和 B2B 平台先做哪个，看客户结构。客户主要来自搜索和社媒、需要讲清产品差异的，独立站更合适；客户集中在批发市场、习惯在平台比价的，先把平台做起来更快。两者也可以分工。'],
-  ['faq4', 'amazon/亚马逊/平台运营/选品/广告投放', '可以对接 Amazon 等平台运营、选品与广告投放的相关工作，也能处理独立站建设与内容。具体范围和目标在项目开始时一起定。'],
-  ['faq5', 'ai做什么/人工智能/自动化/ai在实际业务里做什么', 'AI 做整理、检索和重复性内容：资料归口、市场信息汇总、多语言素材、流程记录。涉及判断、报价和对外承诺的部分，仍然由业务人员确认。'],
-  ['faq6', '多久看到进展/合作怎么推进/启动周期/见效时间', '合作按理解、研究、计划、执行、复盘五步走。出口流程与资料类工作通常在几周内看到结果；市场开发和平台运营需要按季度看数据。'],
-  ['evidence', '客户评价/案例/合作企业/效果/口碑', '合作企业评价（官网公开）：新能源设备企业出口负责人说「先弄清目标市场再谈渠道，比一上来就投广告省钱省时间」；跨境电商卖家美国站运营说「把亏损的款和赚钱的款分开看，预算才知道该往哪花」。'],
-  ['contact', '联系方式/邮箱/电话/地址/办公城市/南宁', '界外出海 · 广西南宁。商务合作与项目咨询邮箱：hello@jiewai.cn。适合制造企业、外贸公司、跨境电商卖家。服务范围：西南企业出海、关务、市场、数字与 AI。']
-];
+// 知识库：不内置站点专属种子内容；由后台「知识库」录入，或 CMS 发布时同步 FAQ / 文章
+const SEED_KB = [];
 const insertKb = db.prepare('INSERT OR IGNORE INTO kb (id,question,answer,source) VALUES (?,?,?,?)');
-for (const [id, q, a] of SEED_KB) insertKb.run(id, q, a, 'seed-jiewai-cs-copy');
+for (const [id, q, a] of SEED_KB) insertKb.run(id, q, a, 'seed');
 
 const app = express();
-app.use(express.json({ limit: '8mb' }));
-app.use(express.static(path.join(ROOT, 'public')));
-// 附件存储与访问
+app.disable('x-powered-by');
+// 仅信任本机与 Docker 网关（Caddy 容器），避免伪造 X-Forwarded-For
+app.set('trust proxy', (ip) => ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1' || /^172\.23\.\d{1,3}\.\d{1,3}$/.test(String(ip || '')));
+const CS_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'";
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  res.setHeader('Content-Security-Policy', CS_CSP);
+  next();
+});
+function clientIp(req) { return req.ip || req.socket.remoteAddress || 'unknown'; }
+function pruneLimitMap(map, maxSize) {
+  maxSize = maxSize || 5000;
+  if (!map || map.size <= maxSize) return;
+  const now = Date.now();
+  for (const kv of map) {
+    const v = kv[1];
+    if (!v || (v.until && v.until <= now) || (v.start && now - v.start > 30 * 60 * 1000)) map.delete(kv[0]);
+  }
+  while (map.size > maxSize) { const k0 = map.keys().next().value; if (k0 === undefined) break; map.delete(k0); }
+}
+function tooMany(map, ip, max, windowMs) {
+  const now = Date.now();
+  const rec = map.get(ip);
+  if (!rec || now - rec.start > windowMs) {
+    map.set(ip, { start: now, count: 1 });
+    pruneLimitMap(map);
+    return false;
+  }
+  rec.count += 1;
+  return rec.count > max;
+}
+function sameToken(a, b) {
+  try {
+    if (typeof a !== 'string' || typeof b !== 'string' || !a || a.length !== b.length) return false;
+    return crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+  } catch (e) { return false; }
+}
+function safeStr(v, max) {
+  return typeof v === 'string' ? v.slice(0, max) : '';
+}
+function safeFilename(name, ext) {
+  let base = path.basename(String(name || '').replace(/\\/g, '/'));
+  base = base.replace(/[\x00-\x1f\x7f<>:"'&`]/g, '').trim().slice(0, 80) || ('file' + ext);
+  if (!/\.[A-Za-z0-9]+$/.test(base)) base += ext;
+  return base;
+}
+function validFileMagic(buf, ext) {
+  if (!buf || !buf.length) return false;
+  if (ext === '.png') return buf.length >= 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+  if (ext === '.jpg' || ext === '.jpeg') return buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  if (ext === '.gif') { const h = buf.slice(0, 6).toString('ascii'); return h === 'GIF87a' || h === 'GIF89a'; }
+  if (ext === '.webp') return buf.length >= 12 && buf.slice(0, 4).toString('ascii') === 'RIFF' && buf.slice(8, 12).toString('ascii') === 'WEBP';
+  if (ext === '.pdf') return buf.length >= 5 && buf.slice(0, 5).toString('ascii') === '%PDF-';
+  if (ext === '.zip' || ext === '.docx' || ext === '.xlsx') return buf.length >= 4 && buf[0] === 0x50 && buf[1] === 0x4b && (buf[2] === 0x03 || buf[2] === 0x05 || buf[2] === 0x07);
+  if (ext === '.doc' || ext === '.xls') return buf.length >= 8 && buf[0] === 0xd0 && buf[1] === 0xcf && buf[2] === 0x11 && buf[3] === 0xe0;
+  if (ext === '.txt') return buf.indexOf(0) === -1;
+  return false;
+}
 const UPLOAD_DIR = path.join(ROOT, 'data/uploads');
 if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-app.use('/uploads', express.static(UPLOAD_DIR));
 const MAX_UPLOAD = 5 * 1024 * 1024; // 5MB
 const ALLOW_EXT = new Set(['.png','.jpg','.jpeg','.gif','.webp','.pdf','.txt','.doc','.docx','.xls','.xlsx','.zip']);
+const uploadRate = new Map(), uploadAdminRate = new Map(), chatRate = new Map(), messagesRate = new Map(), adminLoginFails = new Map();
+function isAdminAuthToken(tk) {
+  try {
+    if (typeof tk !== 'string' || !tk) return false;
+    const s = db.prepare('SELECT user_id FROM sessions WHERE token=?').get(tk);
+    if (!s) return false;
+    const u = db.prepare('SELECT role,status FROM users WHERE id=?').get(s.user_id);
+    return !!(u && u.status === 'active' && u.role === 'admin');
+  } catch (e) { return false; }
+}
+function cleanAttachment(a) {
+  if (!a || typeof a !== 'object' || Array.isArray(a)) return null;
+  const u = typeof a.url === 'string' ? a.url : '';
+  if (!/^\/uploads\/f-[a-f0-9]{16}\.(png|jpe?g|gif|webp|pdf|txt|docx?|xlsx?|zip)$/.test(u)) return null;
+  const fn = path.basename(u);
+  if (!fs.existsSync(path.join(UPLOAD_DIR, fn))) return null;
+  const ext = path.extname(fn).toLowerCase();
+  return { url: u, filename: safeFilename(a.filename || fn, ext), mime: typeof a.mime === 'string' ? a.mime.slice(0, 100) : '', size: Number(a.size) || 0 };
+}
+
+app.use(express.json({ limit: '8mb' }));
+app.use(express.static(path.join(ROOT, 'public')));
+// 附件访问：禁止嗅探与脚本执行，非图片强制下载
+app.use('/uploads', express.static(UPLOAD_DIR, {
+  setHeaders(res, filePath) {
+    const ext = path.extname(filePath).toLowerCase();
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'");
+    if (['.png','.jpg','.jpeg','.gif','.webp'].indexOf(ext) === -1) res.setHeader('Content-Disposition', 'attachment');
+  }
+}));
 
 // 上传附件：base64 → 本地文件（客户/客服通用）
 app.post('/api/upload', (req, res) => {
   try {
-    const { data, filename, mime } = req.body || {};
-    if (!data || !filename) return res.status(400).json({ error: '缺少文件数据' });
-    const buf = Buffer.from(String(data).replace(/^data:[^;]+;base64,/, ''), 'base64');
+    const ip = clientIp(req);
+    const tk = (req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+    const admin = isAdminAuthToken(tk);
+    if (tooMany(admin ? uploadAdminRate : uploadRate, ip, admin ? 80 : 10, 10 * 60 * 1000)) {
+      return res.status(429).json({ error: '上传过于频繁，请稍后再试' });
+    }
+    const b = req.body;
+    if (!b || typeof b !== 'object' || Array.isArray(b)) return res.status(400).json({ error: '请求格式错误' });
+    if (typeof b.data !== 'string' || typeof b.filename !== 'string' || !b.data || !b.filename.trim()) return res.status(400).json({ error: '缺少文件数据' });
+    if (b.filename.length > 200) return res.status(400).json({ error: '文件名过长' });
+    if (b.mime !== undefined && b.mime !== null && typeof b.mime !== 'string') return res.status(400).json({ error: '文件类型格式错误' });
+    const ext = path.extname(b.filename).toLowerCase();
+    if (!ALLOW_EXT.has(ext)) return res.status(415).json({ error: '不支持的文件类型: ' + ext });
+    if (b.data.length > 7500000) return res.status(413).json({ error: '文件不能超过 5MB' });
+    const buf = Buffer.from(b.data.replace(/^data:[^;]+;base64,/, ''), 'base64');
     if (!buf.length) return res.status(400).json({ error: '文件为空' });
     if (buf.length > MAX_UPLOAD) return res.status(413).json({ error: '文件不能超过 5MB' });
-    const ext = path.extname(filename).toLowerCase();
-    if (!ALLOW_EXT.has(ext)) return res.status(415).json({ error: '不支持的文件类型: ' + ext });
+    if (!validFileMagic(buf, ext)) return res.status(415).json({ error: '文件内容与扩展名不符' });
     const saved = uid('f') + ext;
     fs.writeFileSync(path.join(UPLOAD_DIR, saved), buf);
-    res.json({ ok: true, url: '/uploads/' + saved, filename, mime: mime || '', size: buf.length });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+    res.json({ ok: true, url: '/uploads/' + saved, filename: safeFilename(b.filename, ext), mime: typeof b.mime === 'string' ? b.mime.slice(0, 100) : '', size: buf.length });
+  } catch (e) { res.status(500).json({ error: '上传失败' }); }
 });
 
 // 工具
@@ -244,8 +477,10 @@ function nowISO() { return new Date().toISOString(); }
 function getConv(id) { return db.prepare('SELECT * FROM conversations WHERE id=?').get(id); }
 function createConv(body) {
   const id = uid('c');
-  db.prepare(`INSERT INTO conversations (id,status,lang,visitor_id,page,lead_product,lead_market,lead_email)
-              VALUES (?,?,?,?,?,?,?,?)`).run(id, 'bot', body.lang || 'zh', body.visitorId || uid('v'), body.page || '', body.product || '', body.market || '', body.email || '');
+  const lang = AI.normalizeLang(body && body.lang) || 'zh';
+  const vt = crypto.randomBytes(16).toString('hex');
+  db.prepare(`INSERT INTO conversations (id,status,lang,visitor_id,page,lead_product,lead_market,lead_email,visitor_token)
+              VALUES (?,?,?,?,?,?,?,?,?)`).run(id, 'bot', lang, safeStr(body && body.visitorId, 80) || uid('v'), safeStr(body && body.page, 300), safeStr(body && body.product, 100), safeStr(body && body.market, 100), safeStr(body && body.email, 120), vt);
   return getConv(id);
 }
 function addMsg(convId, role, content, extra) {
@@ -272,9 +507,22 @@ function ensureLeadFromMessage(conv, text) {
   notifyCmsLead({ lead_id: id, name: '', email: email, product: conv.lead_product || '', market: conv.lead_market || '', note: '来自官网 AI 客服会话，客户主动留下邮箱', source: 'conv:' + conv.id, conv_id: conv.id, page: conv.page || '' });
 }
 
-function kbArticles() {
-  return db.prepare('SELECT question,answer FROM kb WHERE enabled=1').all();
+function kbArticles(lang) {
+  const rows = db.prepare('SELECT id,question,answer,source FROM kb WHERE enabled=1').all();
+  const l = AI.normalizeLang(lang) || 'zh';
+  if (l === 'zh') return rows;
+  const out = [];
+  for (const r of rows) {
+    const tr = trForRow(r, l);
+    if (tr && tr.a) out.push({ id: r.id, question: tr.q || r.question, answer: tr.a, zhQ: r.question, src: r.source });
+    // 暂无译文的新条目跳过（后台自动翻译补齐后即可命中；中文仍可正常使用）
+  }
+  return out;
 }
+
+// 转人工识别（五语）
+const HANDOFF_RE = /(?:转人工|人工(?!智能)|真人|human|real person|live agent|talk to (?:a )?(?:person|human|agent|representative)|speak to (?:a )?(?:person|human|agent|representative)|\boperator\b|conseiller|parler à (?:un|une)|un humain|оператор|живой человек|сотрудник|связаться с (?:вами|человеком|сотрудником)|позвать человека|asesor|persona real|hablar con (?:una|un)|agente humano)/i;
+function isHandoff(text) { return HANDOFF_RE.test(String(text || '')); }
 function convMessages(convId) {
   return db.prepare('SELECT role,content FROM messages WHERE conv_id=? ORDER BY id DESC LIMIT 8').all(convId).reverse();
 }
@@ -282,9 +530,12 @@ function convMessages(convId) {
 // ===== 前端 API =====
 // 前端轮询：拉取会话新消息（after=最后一条消息id，只返回之后的）
 app.get('/api/messages', (req, res) => {
-  const convId = String(req.query.conversationId || '');
+  if (tooMany(messagesRate, clientIp(req), 180, 60 * 1000)) return res.status(429).json({ items: [], error: 'too_many' });
+  const convId = typeof req.query.conversationId === 'string' ? req.query.conversationId : '';
+  const vt = typeof req.query.visitorToken === 'string' ? req.query.visitorToken : '';
   const after = parseInt(req.query.after || '0', 10) || 0;
-  if (!convId || !getConv(convId)) return res.json({ items: [] });
+  const conv = convId ? getConv(convId) : null;
+  if (!conv || !vt || !conv.visitor_token || !sameToken(vt, conv.visitor_token)) return res.json({ items: [] });
   const rows = db.prepare("SELECT id,role,content,at,attachment FROM messages WHERE conv_id=? AND id>? AND role!='note' ORDER BY id").all(convId, after);
   rows.forEach(r => { try { r.attachment = r.attachment ? JSON.parse(r.attachment) : null; } catch (e) { r.attachment = null; } });
   res.json({ items: rows });
@@ -293,40 +544,59 @@ app.get('/api/messages', (req, res) => {
 app.get('/api/config', (req, res) => {
   const get = (k, d) => { try { const r = db.prepare('SELECT value FROM settings WHERE key=?').get(k); return r ? JSON.parse(r.value) : d; } catch (e) { return d; } };
   const w = get('widget', {});
-  res.json({
-    siteName: CFG.siteName, email: CFG.contactEmail,
-    widget: {
+  const lang = AI.normalizeLang(req.query.lang) || 'zh';
+  const base = { brand: w.brand || String(CFG.siteName || 'S').trim().slice(0, 1).toUpperCase(), color: w.color || '#153e5c', position: w.position || 'right' };
+  let widget;
+  if (lang === 'zh') {
+    widget = Object.assign(base, {
       title: w.title || CFG.siteName,
-      subtitle: w.subtitle || 'AI 助手在线 · 通常几分钟内回复',
-      brand: w.brand || '界',
-      color: w.color || '#153e5c',
-      position: w.position || 'right',
+      subtitle: w.subtitle || '智能客服在线 · 通常几分钟内回复',
       welcome: w.welcome || '',
       quick: w.quick || []
-    }
-  });
+    });
+  } else {
+    const wt = WIDGET_I18N[lang] || WIDGET_I18N.en;
+    widget = Object.assign(base, { title: wt.title, subtitle: wt.subtitle, welcome: '', quick: wt.quick });
+  }
+  res.json({ siteName: CFG.siteName, email: CFG.contactEmail, lang, widget });
 });
 
 // 访客发消息/附件 → AI 回答
 app.post('/api/chat', async (req, res) => {
   try {
-    let conv = req.body.conversationId ? getConv(req.body.conversationId) : null;
-    if (conv && conv.status === 'closed') conv = null; // 已结束的会话不再复用，自动开新会话
-    if (!conv) conv = createConv(req.body);
-    const text = String(req.body.message || '').trim();
-    const att = req.body.attachment || null;
+    if (tooMany(chatRate, clientIp(req), 30, 60 * 1000)) return res.status(429).json({ error: '请求过于频繁，请稍后再试' });
+    const body = (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) ? req.body : {};
+    if (body.message !== undefined && body.message !== null && typeof body.message !== 'string') return res.status(400).json({ error: '消息格式错误' });
+    if (body.conversationId !== undefined && body.conversationId !== null && typeof body.conversationId !== 'string') return res.status(400).json({ error: '会话格式错误' });
+    if (body.lang !== undefined && body.lang !== null && typeof body.lang !== 'string') return res.status(400).json({ error: '语言参数错误' });
+    if (body.attachment !== undefined && body.attachment !== null && (typeof body.attachment !== 'object' || Array.isArray(body.attachment))) return res.status(400).json({ error: '附件格式错误' });
+    const text = typeof body.message === 'string' ? body.message.trim() : '';
+    const reqLang = AI.normalizeLang(body.lang);
+    const vt = typeof body.visitorToken === 'string' ? body.visitorToken : '';
+    const att = cleanAttachment(body.attachment);
     const hasAtt = !!(att && att.url);
-    if (!text && !hasAtt) return res.status(400).json({ error: '消息不能为空' });
+    let conv = (typeof body.conversationId === 'string' && body.conversationId) ? getConv(body.conversationId) : null;
+    if (conv && (!vt || !conv.visitor_token || !sameToken(vt, conv.visitor_token))) conv = null;
+    if (conv && conv.status === 'closed') conv = null; // 已结束的会话不再复用，自动开新会话
+    // 回复语言按访客提问文本自动识别；挂件 UI 语言仍由网站语言决定（lang 字段只作会话归属）
+    const askLang = AI.detectLang(text, null) || reqLang || (conv && conv.lang) || 'zh';
+    if (!text && !hasAtt) return res.status(400).json({ error: srvText('empty', askLang) });
+    if (!conv) conv = createConv(Object.assign({}, body, { lang: reqLang || AI.detectLang(text, null) }));
+    else if (reqLang && reqLang !== conv.lang) {
+      // 网站语言切换后复用旧会话时，同步会话语言，后续回复跟随站点语言
+      db.prepare('UPDATE conversations SET lang=? WHERE id=?').run(reqLang, conv.id);
+      conv.lang = reqLang;
+    }
     const extra = hasAtt ? { attachment: att } : null;
 
     // 转人工指令：直接转，不调 AI
-    if (/^(转人工|人工客服|human)/i.test(text)) {
+    if (isHandoff(text)) {
       addMsg(conv.id, 'user', text || '[图片]', extra);
       ensureLeadFromMessage(conv, text);
       db.prepare("UPDATE conversations SET status='needs_human', transfer_note=? WHERE id=?").run('访客主动转人工', conv.id);
-      const reply = '好的，正在为您转接人工客服，请稍候。您也可以留下邮箱 ' + CFG.contactEmail + '，我们会尽快联系您。';
+      const reply = srvText('handoff', askLang, CFG.contactEmail);
       const mid = addMsg(conv.id, 'bot', reply, { model: 'handoff' });
-      return res.json({ conversationId: conv.id, reply, status: 'needs_human', lastMsgId: mid });
+      return res.json({ conversationId: conv.id, visitorToken: conv.visitor_token, reply, status: 'needs_human', lastMsgId: mid });
     }
 
     // 人工已接管的会话：AI 静默，消息只入库等人工回复
@@ -334,7 +604,7 @@ app.post('/api/chat', async (req, res) => {
       addMsg(conv.id, 'user', text || '[图片]', extra);
       ensureLeadFromMessage(conv, text);
       const last = db.prepare('SELECT MAX(id) m FROM messages WHERE conv_id=?').get(conv.id).m;
-      return res.json({ conversationId: conv.id, reply: null, status: 'human_active', lastMsgId: last });
+      return res.json({ conversationId: conv.id, visitorToken: conv.visitor_token, reply: null, status: 'human_active', lastMsgId: last });
     }
 
     // 只发图片/附件（无文字）：AI 看不懂，直接转人工
@@ -342,25 +612,46 @@ app.post('/api/chat', async (req, res) => {
       addMsg(conv.id, 'user', '[图片/附件]', extra);
       ensureLeadFromMessage(conv, text);
       db.prepare("UPDATE conversations SET status='needs_human', transfer_note=? WHERE id=?").run('客户发送附件，需人工查看', conv.id);
-      const reply = '收到您的图片/附件了，正在为您转接人工客服查看，请稍候。';
+      const reply = srvText('attach', askLang);
       const mid = addMsg(conv.id, 'bot', reply, { model: 'handoff' });
-      return res.json({ conversationId: conv.id, reply, status: 'needs_human', lastMsgId: mid });
+      return res.json({ conversationId: conv.id, visitorToken: conv.visitor_token, reply, status: 'needs_human', lastMsgId: mid });
     }
 
     addMsg(conv.id, 'user', text, extra);
     ensureLeadFromMessage(conv, text);
+
+    // 澄清选项：访客回复数字（1/2/3）→ 直接取对应条目的答案
+    const pend = pendingClarify.get(conv.id);
+    if (pend && Date.now() - pend.at < 10 * 60 * 1000) {
+      pendingClarify.delete(conv.id);
+      const mm = text.trim().match(/^(?:第)?([1-9])(?:个|项|条|号)?$/);
+      if (mm && pend.options[Number(mm[1]) - 1]) {
+        const opt = pend.options[Number(mm[1]) - 1];
+        const midPick = addMsg(conv.id, 'bot', opt.answer, { model: 'kb-local-pick' });
+        return res.json({ conversationId: conv.id, visitorToken: conv.visitor_token, reply: opt.answer, status: conv.status, lastMsgId: midPick });
+      }
+    } else if (pend) {
+      pendingClarify.delete(conv.id);
+    }
+
     const history = convMessages(conv.id).slice(0, -1);
-    const result = await AI.aiAnswer(text, history, kbArticles(), conv.lang);
+    const result = await AI.aiAnswer(text, history, kbArticles(askLang), askLang, { email: CFG.contactEmail });
+    if (result.clarify && result.clarify.length) {
+      pendingClarify.set(conv.id, { options: result.clarify, at: Date.now() });
+      if (pendingClarify.size > 300) { const k0 = pendingClarify.keys().next().value; pendingClarify.delete(k0); }
+    }
+    if (result.unanswered) logUnanswered(text, askLang);
     const mid = addMsg(conv.id, 'bot', result.reply, result);
 
     let status = conv.status;
     if (result.needHuman || result.outOfScope) status = 'needs_human';
     db.prepare('UPDATE conversations SET status=? WHERE id=?').run(status, conv.id);
 
-    res.json({ conversationId: conv.id, reply: result.reply, status, lang: result.lang, model: result.model, lastMsgId: mid });
+    res.json({ conversationId: conv.id, visitorToken: conv.visitor_token, reply: result.reply, status, lang: result.lang, model: result.model, lastMsgId: mid });
   } catch (e) {
     console.error('[chat error]', e.message);
-    res.status(500).json({ error: '服务暂时不可用，请稍后再试或转人工' });
+    const lg = AI.detectLang(String((req.body && req.body.message) || ''), null) || AI.normalizeLang(req.body && req.body.lang) || 'zh';
+    res.status(500).json({ error: srvText('error', lg) });
   }
 });
 
@@ -410,23 +701,36 @@ function adminOnly(req, res, next) {
   next();
 }
 // 审计日志
-function reqIp(req) { return (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || ''; }
+function reqIp(req) { return req.ip || req.socket.remoteAddress || ''; }
 function audit(req, action, detail) {
   try {
     db.prepare('INSERT INTO audit_log (user,user_name,action,detail,ip) VALUES (?,?,?,?,?)')
       .run(req.user ? req.user.username : '', req.user ? (req.user.name || '') : '', action, detail || '', reqIp(req));
   } catch (e) {}
 }
-// 登录：用户名 + 密码
+// 登录：用户名 + 密码（同 IP 连续失败 5 次锁 15 分钟）
 app.post('/api/admin/login', (req, res) => {
-  const username = String(req.body.username || '').trim().toLowerCase();
-  const pw = String(req.body.password || '');
-  const u = db.prepare('SELECT * FROM users WHERE username=?').get(username);
-  const ok = u && u.status === 'active' && verifyPassword(pw, u.pass_hash);
+  const ip = clientIp(req);
+  const rec = adminLoginFails.get(ip);
+  if (rec && rec.until > Date.now()) return res.status(429).json({ error: '登录失败次数过多，请 15 分钟后再试' });
+  if (rec && rec.until && rec.until <= Date.now()) adminLoginFails.delete(ip);
+  const body = (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) ? req.body : {};
+  const username = typeof body.username === 'string' ? body.username.trim().toLowerCase() : '';
+  const pw = typeof body.password === 'string' ? body.password : '';
+  const u = username ? db.prepare('SELECT * FROM users WHERE username=?').get(username) : null;
+  const ok = !!(u && u.status === 'active' && verifyPassword(pw, u.pass_hash));
   db.prepare('INSERT INTO login_logs (username,user_name,ok,ip) VALUES (?,?,?,?)')
-    .run(username, u ? u.name : '', ok ? 1 : 0, req.ip || '');
+    .run(username, u ? u.name : '', ok ? 1 : 0, ip);
   try { db.prepare('INSERT INTO audit_log (user,user_name,action,detail,ip) VALUES (?,?,?,?,?)').run(username, u?u.name:'', ok?'登录成功':'登录失败', '', reqIp(req)); } catch(e){}
-  if (!ok) return res.status(401).json({ error: '用户名或密码错误' });
+  if (!ok) {
+    const cur = adminLoginFails.get(ip) || { count: 0 };
+    cur.count += 1;
+    if (cur.count >= 5) { cur.until = Date.now() + 15 * 60 * 1000; cur.count = 0; }
+    adminLoginFails.set(ip, cur);
+    pruneLimitMap(adminLoginFails);
+    return res.status(401).json({ error: '用户名或密码错误' });
+  }
+  adminLoginFails.delete(ip);
   const token = crypto.randomBytes(24).toString('hex');
   db.prepare('INSERT INTO sessions (token,user_id) VALUES (?,?)').run(token, u.id);
   db.prepare('UPDATE users SET last_login_at=? WHERE id=?').run(nowISO(), u.id);
@@ -523,11 +827,13 @@ app.post('/api/admin/kb', adminAuth, adminOnly, (req, res) => {
   const id = uid('kb');
   db.prepare('INSERT INTO kb (id,question,answer,source) VALUES (?,?,?,?)')
     .run(id, req.body.question || '', req.body.answer || '', 'manual');
+  scheduleKbTranslations();
   res.json({ ok: true, id });
 });
 app.put('/api/admin/kb/:id', adminAuth, adminOnly, (req, res) => {
   db.prepare('UPDATE kb SET question=?,answer=?,updated_at=? WHERE id=?')
     .run(req.body.question || '', req.body.answer || '', nowISO(), req.params.id);
+  scheduleKbTranslations();
   res.json({ ok: true });
 });
 app.delete('/api/admin/kb/:id', adminAuth, adminOnly, (req, res) => {
@@ -550,11 +856,34 @@ app.post('/api/admin/kb/bulk', adminAuth, adminOnly, (req, res) => {
     for (const row of db.prepare("SELECT id,source FROM kb WHERE source='manual'").all()) {
       if (!keep.includes(row.id)) del.run(row.id);
     }
+    scheduleKbTranslations();
     res.json({ ok: true, count: keep.length });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 // P0：CMS FAQ 同步（官网首页 FAQ -> AI 客服知识库，source='cms_faq'）
+// 未答上的问题：访客问了但知识库没匹配上（已转人工），后台补齐后可自动作答
+app.get('/api/admin/unanswered', adminAuth, adminOnly, (req, res) => {
+  res.json({ items: db.prepare('SELECT * FROM unanswered ORDER BY count DESC, last_at DESC LIMIT 200').all() });
+});
+app.post('/api/admin/unanswered/:id/dismiss', adminAuth, adminOnly, (req, res) => {
+  db.prepare('DELETE FROM unanswered WHERE id=?').run(Number(req.params.id) || 0);
+  res.json({ ok: true });
+});
+app.post('/api/admin/unanswered/:id/to-kb', adminAuth, adminOnly, (req, res) => {
+  const row = db.prepare('SELECT * FROM unanswered WHERE id=?').get(Number(req.params.id) || 0);
+  if (!row) return res.status(404).json({ ok: false, error: '记录不存在' });
+  const answer = String((req.body && req.body.answer) || '').trim();
+  if (!answer) return res.status(400).json({ ok: false, error: '请填写回答' });
+  const question = String((req.body && req.body.question) || row.text || '').trim().slice(0, 200);
+  const id = uid('kb');
+  db.prepare('INSERT INTO kb (id,question,answer,source) VALUES (?,?,?,?)').run(id, question, answer, 'from-unanswered');
+  db.prepare('DELETE FROM unanswered WHERE id=?').run(row.id);
+  scheduleKbTranslations();
+  try { audit(req, '未命中问题入库', question.slice(0, 40)); } catch (e) {}
+  res.json({ ok: true, id });
+});
+
 app.post('/api/admin/kb/faq-sync', adminAuth, adminOnly, (req, res) => {
   const items = Array.isArray(req.body.items) ? req.body.items : [];
   try {
@@ -569,6 +898,7 @@ app.post('/api/admin/kb/faq-sync', adminAuth, adminOnly, (req, res) => {
       }
     });
     tx();
+    scheduleKbTranslations();
     const n = db.prepare("SELECT COUNT(*) n FROM kb WHERE source='cms_faq'").get().n;
     res.json({ ok: true, synced: n });
   } catch (e) { res.status(500).json({ error: e.message }); }
@@ -576,13 +906,14 @@ app.post('/api/admin/kb/faq-sync', adminAuth, adminOnly, (req, res) => {
 
 // 会话关闭
 app.post('/api/admin/conversations/:id/close', adminAuth, (req, res) => {
+  const c = getConv(req.params.id);
   db.prepare("UPDATE conversations SET status='closed', close_reason=?, updated_at=? WHERE id=?").run('客服手动结束', nowISO(), req.params.id);
-  addMsg(req.params.id, 'bot', '会话已结束。如需进一步帮助，随时可以再次联系我们。');
+  addMsg(req.params.id, 'bot', srvText('closed', (c && c.lang) || 'zh'));
   audit(req, '关闭会话', req.params.id);
   res.json({ ok: true });
 });
 
-// ===== 线索管理（jiewai-cs 菜单能力）=====
+// ===== 线索管理=====
 app.get('/api/admin/leads', adminAuth, adminOnly, (req, res) => {
   const q = String(req.query.q || '');
   const rows = db.prepare('SELECT * FROM leads ORDER BY created_at DESC LIMIT 500').all();
@@ -659,7 +990,7 @@ app.post('/api/admin/conversations/:id/note', adminAuth, (req, res) => {
   res.json({ ok: true, lastMsgId: mid });
 });
 
-// ===== 配置读写：挂件外观 / 邮件设置（jiewai-cs 菜单能力）=====
+// ===== 配置读写：挂件外观 / 邮件设置=====
 app.get('/api/admin/settings', adminAuth, adminOnly, (req, res) => {
   const out = {};
   for (const r of db.prepare('SELECT key,value FROM settings').all()) {
@@ -695,11 +1026,12 @@ app.put('/api/admin/settings', adminAuth, adminOnly, (req, res) => {
 });
 
 // 文章自动纳库：从 CMS 数据库只读同步（不改 CMS）
-const CMS_DB = '/opt/generic-cms/data/cms.db';
+// CMS 数据库路径由 config.json 的 cmsDbPath 指定（不同站点路径不同，不写死）
 app.post('/api/admin/sync-articles', adminAuth, adminOnly, (req, res) => {
   try {
+    if (!CFG.cmsDbPath) return res.status(400).json({ error: '未配置 cmsDbPath（站点 CMS 的 data/cms.db 路径）' });
     const Sqlite = require('better-sqlite3');
-    const cdb = new Sqlite(CMS_DB, { readonly: true });
+    const cdb = new Sqlite(CFG.cmsDbPath, { readonly: true });
     const arts = cdb.prepare("SELECT title,excerpt,body,slug FROM articles WHERE status='published'").all();
     cdb.close();
     let added = 0, updated = 0, removed = 0;
@@ -724,6 +1056,7 @@ app.post('/api/admin/sync-articles', adminAuth, adminOnly, (req, res) => {
         added++;
       }
     }
+    scheduleKbTranslations();
     res.json({ ok: true, total: arts.length, added, updated, removed });
   } catch (e) {
     res.status(500).json({ error: e.message });
@@ -731,13 +1064,16 @@ app.post('/api/admin/sync-articles', adminAuth, adminOnly, (req, res) => {
 });
 
 const PORT = CFG.port;
-app.listen(PORT, '172.23.0.1', () => {
+const HOST = CFG.host || '127.0.0.1';
+app.listen(PORT, HOST, () => {
   console.log('===================================');
-  console.log(' 界外智能客服（独立系统）');
+  console.log(' 智能客服（独立系统）');
+  console.log(' 监听: ' + HOST + ':' + PORT);
   console.log(' 端口: ' + PORT);
-  console.log(' AI 网关: ' + CFG.aiProxyUrl);
+  console.log(' 模式: 纯本地知识库智能客服（AI 未启用）');
   console.log(' 知识库: ' + db.prepare('SELECT COUNT(*) n FROM kb').get().n + ' 条');
   console.log('===================================');
   sweepIdleConversations();
   setInterval(sweepIdleConversations, 60 * 1000);
+  setTimeout(scheduleKbTranslations, 1500);
 });
