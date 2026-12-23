@@ -6,6 +6,7 @@
 - 构建：`build.py`（纯标准库）把模板 + 数据库内容渲染成完整静态站
 - 前台增强：`assets/site-runtime.js` 负责访问统计、询盘表单、WhatsApp/Cookie 浮层
 - 模板契约：见 [docs/TEMPLATE_INTEGRATION.md](docs/TEMPLATE_INTEGRATION.md)
+- 把选好的前端接后台（给 AI 的对接提示词与操作手册）：见 [docs/ONBOARDING_PROMPT.md](docs/ONBOARDING_PROMPT.md)
 - 部署与全部配置项：见 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 
 ## 快速开始
@@ -93,7 +94,7 @@ docs/         # 模板契约、部署文档
 
 ```
 app/       # 后台服务 + 静态构建器 + 单页管理界面 + 示例模板（aeline）
-docs/      # TEMPLATE_INTEGRATION.md（模板契约 v2 / B2B 模块 / 删除清单）、DEPLOYMENT.md（配置项与部署）
+docs/      # TEMPLATE_INTEGRATION.md（模板契约 v2 / B2B 模块 / 删除清单）、ONBOARDING_PROMPT.md（AI 对接提示词）、DEPLOYMENT.md（配置项与部署）
 scripts/   # new_site.py：生成新站点 config.json + 目录 + systemd 单元
 tests/     # test_v2.py：端到端自测（112 项断言）
 skill/     # 模板集成与开站技能脚本（fetch_template / validate_template / new_site / seo_geo_audit）
